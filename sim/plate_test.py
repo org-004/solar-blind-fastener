@@ -11,6 +11,7 @@ from sim.mesh import Mesh2, graded
 
 def test_plate_matches_closed_form() -> None:
     c = plate.check()
+    print(f"plate centre deflection {c.fe_mm:.5f} mm (Mindlin {c.mindlin_mm:.5f}): {c.diff:+.4%}")
     assert abs(c.diff) < 0.01, c  # CAX8R against Mindlin plate theory: -0.26 % at commit
     assert abs(c.reaction_n / plate.Plate().load - 1) < 1e-3, c
 
