@@ -1,0 +1,4 @@
+id,name,body_d_mm,grip_min_mm,grip_max_mm,blind_d_mm,blind_h_mm,axis,basis
+E1,1/4-in class narrow grip,6.4,2.6,4.6,16,12,vertical,ours: a 1/4-in body (as NX's pin [C18]) with a 16 mm blind bearing (the washer OD module makers ask for [C8] [C13])
+E2,1/4-in class wide grip,6.4,2.2,6.2,16,16,vertical,ours: as E1 with a grip wide enough for a 3 mm clamp
+E3,M8 class,8.0,2.6,5.2,20,16,vertical,ours: an M8-size body for the 14x9 slots with a bearing that spans them
