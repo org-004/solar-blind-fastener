@@ -151,7 +151,7 @@ stock-rivet prices (`published`; low / high 119,223 / 415,139 = 19 / 67 MW). At 
 breaks even, at 1.5-3.0 M a year (250-488 MW). The stamped locating feature's progressive die
 (15,000-45,000 USD, S12) is now the largest single term: about 0.17 USD a part at 60,000 a year over 3 years.
 
-R1 (`specials.csv`, 14 figures, read 2026-12-14): cold-forming tool set 5,000-25,000 USD (S1, Today's
+R1 (`specials.csv`, 14 figures, read 2026-12-14; S15 added by 715): cold-forming tool set 5,000-25,000 USD (S1, Today's
 Machining World); a simple headed die set "low-to-mid four-figure" USD (S2, Guling 2026); cold-headed special
 price index 140 / 100 / 75 at 10k / 100k / 1M (S3); former tool change 10-15 min (S5, Hatebur CM 725) against
 8-16 h in-machine (S6, US 4898017); custom-rivet minimum 25,000 (S8) and runs from 50,000 (S14, C&L Rivet);
@@ -167,7 +167,7 @@ have no source and stay ours. 60,000 a year in 4 runs is 15,000 a run, under the
 (25,000-50,000): a maker would ask for 1-2 runs a year, which lowers setup slightly and changes no verdict.
 
 ```
-R1: 14 sourced figures (P 11, Q 3, E 0) in specials.csv; replaced inputs in special_inputs.csv
+R1: 15 sourced figures (P 11, Q 4, E 0) in specials.csv; replaced inputs in special_inputs.csv
 Largest price that saves, robot alone, lockbolt at 1M (0.042 USD): T = 2 s 0.215, T = 5 s 0.099 USD
 cost.py unchanged (711): candidate 0.967 USD at 60,000; break-even T = 2 s 2,299,100
 
@@ -193,6 +193,115 @@ shared          -0.186    -0.360    -0.904
 published       -0.097    -0.253    -0.651
 
 MOQ check: 60,000 a year in 4 runs = 15,000 a run; published custom-rivet minimum 25,000 an order (S8)
+```
+
+## A one-part special: features in the rivet's own head (715)
+
+```
+python3 -I research/cost/onepart.py
+```
+
+**Answer. Yes, a one-part special pays at 10 MW a year in the low and central cases, and only on the
+`1p-published` route.** A stock Magna-Lok at its published volume price (0.122 USD at 60,000) with
+locating and bonding features formed under its head by a modified die set, and no second part, costs
+**0.133 / 0.186 / 0.523 USD** (low / central / high) at 60,000 a year: margin against 0.215 USD (robot
+T = 2 s, lockbolt at 1 M) **+0.082 / +0.029 / -0.308 USD**, break-even **13,740 / 45,137 / 218,457 a
+year (2 / 7 / 35 MW)**. On a maker's shared line with the model's machine rates (`1p-shared`) it misses
+in every case without bias (0.222 / 0.293 / 0.776 USD; break-even 11 / 23 / 162 MW) and passes in the
+low and central cases once 711's bias is removed (B1: +0.145 / +0.110 / -0.063). At T = 5 s (limit
+0.099 USD) nothing passes at 60,000; `1p-published` breaks even at 183-1,253 k a year (30-204 MW).
+**R4:** in the low and central cases the largest term is the stock rivet itself (0.122 USD); the central
+case has 0.029 USD of room, so the verdict moves if the head die set plus insert costs more than **10,014
+USD** (central 6,000; tooling term 0.043 USD a part) or the setup exceeds about 4.8 h a run (central 2 h, 4 runs a year), or the
+stock rivet's price at 60,000 exceeds 0.151 USD. In the high case the die (25,000 + 5,000 USD = 0.217 USD
+a part) is the largest term and must fall by 0.308 USD, more than all of it: the high case fails on die,
+16 h setups and an extra pass together. So the first design concept can be sized for 10 MW a year **if**
+its head is made by modifying a stock rivet's die (cost under ~10 k USD) at the stock maker's price.
+
+Routes and inputs (`onepart_inputs.csv`): the head's die set on 714's spread (1,000 / 5,000 / 25,000 USD,
+S2 / ours / S1) plus an extra insert or punch for the teeth (114 / 1,000 / 5,000 USD: S15, one heading
+die listed at INR 2,500-10,000 on IndiaMART; ours; S2's top); an extra coining pass under the head in
+the high case only (120 parts/min at 70 USD/h, ours); low and central form the teeth in the heading
+stroke (ours). Setup stays 714's (0.25 / 2 / 16 h a run, S5 / ours / S6, 4 runs a year). The stamped
+part, its die, setup and assembly are removed. Bias (711, `research/verdict/bias.py`), named separately
+so the sourced tooling is never scaled: **B1** machine + setup x k, k = 0 (no k >= 0 makes cost.py's
+lockbolt meet its published price); **B2** every modelled item except tooling x 0.273. A published stock
+price is never scaled. Assumptions (ours): the stock rivet's maker sells the modified-head rivet at its
+stock price plus its own die and setup (no special premium; S13's "ten times" for low-volume specials is
+not used); 60,000 a year in 4 runs is 15,000 a run, under the 25,000-50,000 custom minimums (S8, S14), so
+a maker may ask for 1-2 runs, which lowers setup; whether such a head holds and bonds is `sim/`'s question.
+No maker publishes the cost of a modified-head die; S15 is a single generic insert, so the die figures
+remain the weakest input.
+
+```
+One-part routes 1p-shared, 1p-published; modified head in onepart_inputs.csv; limit at 60,000: T = 2 s 0.215, T = 5 s 0.099 USD (robot alone, lockbolt at 1M 0.042)
+Bias (711): B1 machine + setup x k, k = 0.000 (floor: no k >= 0 meets the published lockbolt); B2 every item but tooling x s, s = 0.273
+
+(1) Price at 60,000 a year, USD (margin against T = 2 s limit)
+route         bias                 low           central              high
+new           none      0.517 (-0.302)    0.720 (-0.504)    1.408 (-1.193)
+new           B1        0.310 (-0.095)    0.476 (-0.261)    0.873 (-0.658)
+new           B2        0.312 (-0.097)    0.488 (-0.273)    0.965 (-0.750)
+shared        none      0.401 (-0.186)    0.575 (-0.360)    1.119 (-0.904)
+shared        B1        0.194 (+0.021)    0.331 (-0.116)    0.584 (-0.369)
+shared        B2        0.196 (+0.019)    0.343 (-0.128)    0.676 (-0.461)
+published     none      0.312 (-0.097)    0.468 (-0.253)    0.866 (-0.651)
+published     B1        0.255 (-0.039)    0.392 (-0.177)    0.645 (-0.429)
+published     B2        0.258 (-0.043)    0.401 (-0.186)    0.693 (-0.478)
+1p-shared     none      0.222 (-0.007)    0.293 (-0.078)    0.776 (-0.561)
+1p-shared     B1        0.070 (+0.145)    0.105 (+0.110)    0.278 (-0.063)
+1p-shared     B2        0.069 (+0.147)    0.114 (+0.101)    0.372 (-0.156)
+1p-published  none      0.133 (+0.082)    0.186 (+0.029)    0.523 (-0.308)
+1p-published  B1        0.130 (+0.085)    0.165 (+0.050)    0.339 (-0.124)
+1p-published  B2        0.131 (+0.084)    0.171 (+0.044)    0.389 (-0.174)
+
+(2) Break-even, T = 2 s, fasteners a year (MW a year)
+route         bias                     low               central                  high
+new           none           910,729 (148)       1,535,407 (250)       3,658,956 (595)
+new           B1               92,324 (15)          151,182 (25)          294,544 (48)
+new           B2               95,690 (16)          161,439 (26)          340,184 (55)
+shared        none            554,279 (90)       1,089,845 (177)       2,767,832 (450)
+shared        B1                52,827 (9)           99,730 (16)          190,280 (31)
+shared        B2                53,044 (9)          107,385 (17)          231,875 (38)
+published     none            119,223 (19)          207,742 (34)          415,139 (67)
+published     B1               80,591 (13)          147,995 (24)          264,937 (43)
+published     B2               82,623 (13)          151,593 (25)          283,066 (46)
+1p-shared     none             66,390 (11)          139,442 (23)         994,498 (162)
+1p-shared     B1                12,526 (2)            24,043 (4)           80,616 (13)
+1p-shared     B2            <=10,000 (<=2)            24,432 (4)          116,653 (19)
+1p-published  none              13,740 (2)            45,137 (7)          218,457 (35)
+1p-published  B1                11,823 (2)            33,859 (6)          118,184 (19)
+1p-published  B2                12,357 (2)            37,009 (6)          143,656 (23)
+
+(3) Break-even, T = 5 s, fasteners a year (MW a year)
+route         bias                     low               central                  high
+new           none           never (never)         never (never)         never (never)
+new           B1              302,587 (49)          512,728 (83)       1,025,457 (167)
+new           B2              347,791 (57)          593,692 (96)       1,260,189 (205)
+shared        none           never (never)         never (never)         never (never)
+shared        B1              164,261 (27)          328,523 (53)         652,563 (106)
+shared        B2              189,906 (31)          391,763 (64)         856,332 (139)
+published     none         1,539,212 (250)       1,995,041 (324)       3,002,202 (488)
+published     B1              573,168 (93)         839,358 (136)       1,265,712 (206)
+published     B2              536,749 (87)         793,511 (129)       1,252,187 (203)
+1p-shared     none           never (never)         never (never)         never (never)
+1p-shared     B1                34,008 (6)           65,276 (11)          228,043 (37)
+1p-shared     B2                26,680 (4)           76,178 (12)          396,600 (64)
+1p-published  none            182,922 (30)          295,331 (48)       1,252,528 (204)
+1p-published  B1              176,469 (29)          254,864 (41)          544,998 (89)
+1p-published  B2              178,247 (29)          266,213 (43)         691,381 (112)
+
+(4) R4: terms of the best route (1p-published, no bias) at 60,000, USD as sold
+term                       low   central      high
+machine                  0.000     0.000     0.018
+tooling                  0.008     0.043     0.217
+setup                    0.003     0.021     0.166
+stock rivet              0.122     0.122     0.122
+price                    0.133     0.186     0.523
+low: largest term stock rivet 0.122; to reach 0.215 it may rise by 0.082 (68% of it)
+central: largest term stock rivet 0.122; to reach 0.215 it may rise by 0.029 (24% of it)
+high: largest term tooling 0.217; to reach 0.215 it must fall by 0.308 (142% of it)
+die set + insert that meets the limit at 60,000 (central, over 3 years): 10,014 USD (central 6,000; tooling term 0.043 USD)
 ```
 
 ## Contract makers (R5)
