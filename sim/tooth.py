@@ -17,7 +17,6 @@ from __future__ import annotations
 import argparse
 import itertools
 import math
-import os
 import re
 import resource
 import subprocess
@@ -383,8 +382,8 @@ def solve(c: Case) -> Outcome:
     exe = ccx.ccx_path()
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
-        (work / f"{c.name}.inp").write_text(mdl.deck)
-        env = dict(os.environ, OMP_NUM_THREADS="1", CCX_NPROC_EQUATION_SOLVER="1")
+        (work / f"{c.name}.inp").write_text(ccx.deck_for_solver(mdl.deck))
+        env = ccx.solver_env()
         t0 = time.monotonic()
         proc = subprocess.run(
             [str(exe), c.name], cwd=work, env=env, capture_output=True, text=True, check=False

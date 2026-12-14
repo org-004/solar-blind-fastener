@@ -1,4 +1,4 @@
-"""Runs the pinned CalculiX solver (sim/install_ccx.sh) on a deck and reads its .dat output."""
+"""Runs the pinned CalculiX solver (PaStiX by default; sim/install_ccx.sh) and reads its .dat."""
 
 from __future__ import annotations
 
@@ -12,9 +12,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-CCX = REPO / ".tools" / "ccx" / "bin" / "ccx"
+CCX_PASTIX = REPO / ".tools" / "ccx" / "bin" / "ccx"  # sim/install_ccx.sh: the default, PaStiX 6
+CCX = REPO / ".tools" / "ccx-spooles" / "bin" / "ccx"  # install_ccx.sh spooles: CCX_SOLVER=spooles
 CCX_FAST = REPO / ".tools" / "ccx-fast" / "bin" / "ccx"  # sim/install_ccx.sh fast: -O3, SPOOLES-MT
-CCX_PASTIX = REPO / ".tools" / "ccx-pastix" / "bin" / "ccx"  # sim/install_ccx.sh pastix: PaStiX 6
 
 # CalculiX expands axisymmetric elements to a 2 degree wedge: forces it reports or takes are per
 # 2 degrees, so a whole ring is 180 times the reported figure (checked on a pressure case).
@@ -38,41 +38,67 @@ class Result:
 
 
 def fast_threads() -> int:
-    """Solver threads asked for by the opt-in CCX_FAST=<n> (0 = off, the default)."""
+    """Solver threads asked for by the opt-in CCX_FAST=<n> (0 = off): SPOOLES-MT."""
     raw = os.environ.get("CCX_FAST", "")
     return int(raw) if raw.isdigit() else 0
 
 
+def spooles_requested() -> bool:
+    """True when CCX_SOLVER=spooles asks for the SPOOLES fallback instead of the PaStiX default."""
+    return os.environ.get("CCX_SOLVER", "").lower() == "spooles"
+
+
 def pastix_threads() -> int:
-    """Solver threads asked for by the opt-in CCX_PASTIX=<n> (0 = off, the default)."""
-    raw = os.environ.get("CCX_PASTIX", "")
-    return int(raw) if raw.isdigit() else 0
+    """PaStiX threads: CCX_THREADS (older name CCX_PASTIX), default 1; 0 when PaStiX is not used."""
+    if fast_threads() > 0 or spooles_requested():
+        return 0
+    for name in ("CCX_THREADS", "CCX_PASTIX"):
+        raw = os.environ.get(name, "")
+        if raw.isdigit() and int(raw) > 0:
+            return int(raw)
+    return 1
 
 
 def deck_for_solver(deck: str) -> str:
-    """With CCX_PASTIX set, makes every `*STATIC` step name the PaStiX solver."""
+    """With the PaStiX default, makes every `*STATIC` step name the PaStiX solver."""
     if pastix_threads() > 0:
         return deck.replace("*STATIC\n", "*STATIC,SOLVER=PASTIX\n")
     return deck
 
 
 def ccx_path() -> Path:
-    """The solver binary: .tools/ccx; .tools/ccx-fast when CCX_FAST is set to a thread count;
-    .tools/ccx-pastix when CCX_PASTIX is (it wins when both are).
+    """The solver binary: .tools/ccx (PaStiX) by default; .tools/ccx-fast when CCX_FAST is set to a
+    thread count; .tools/ccx-spooles when CCX_SOLVER=spooles (CCX_FAST wins when both are).
 
     Raises with the install command when it is missing.
     """
-    if pastix_threads() > 0:
-        if not CCX_PASTIX.exists():
-            raise FileNotFoundError(f"{CCX_PASTIX} missing: run sim/install_ccx.sh pastix")
-        return CCX_PASTIX
     if fast_threads() > 0:
-        if not CCX_FAST.exists():
-            raise FileNotFoundError(f"{CCX_FAST} missing: run sim/install_ccx.sh fast")
-        return CCX_FAST
-    if not CCX.exists():
-        raise FileNotFoundError(f"{CCX} missing: run sim/install_ccx.sh")
-    return CCX
+        exe, hint = CCX_FAST, "fast"
+    elif spooles_requested():
+        exe, hint = CCX, "spooles"
+    else:
+        exe, hint = CCX_PASTIX, ""
+    if not exe.exists():
+        raise FileNotFoundError(f"{exe} missing: run sim/install_ccx.sh {hint}".rstrip())
+    return exe
+
+
+def solver_env(threads: int = 1) -> dict[str, str]:
+    """The environment for the solver run: thread counts for the selected solver (see ccx_path)."""
+    fast = fast_threads()
+    if pastix_threads() > 0:  # PaStiX takes min(OMP_NUM_THREADS, CCX_NPROC_EQUATION_SOLVER) threads
+        n = str(pastix_threads())  # (ccx itself is built without OpenMP; OpenBLAS stays at 1)
+        return dict(
+            os.environ, OMP_NUM_THREADS=n, OPENBLAS_NUM_THREADS="1", CCX_NPROC_EQUATION_SOLVER=n
+        )
+    if fast > 0:  # SPOOLES-MT threads only; OpenMP and OpenBLAS stay at 1
+        return dict(
+            os.environ,
+            OMP_NUM_THREADS="1",
+            OPENBLAS_NUM_THREADS="1",
+            CCX_NPROC_EQUATION_SOLVER=str(fast),
+        )
+    return dict(os.environ, OMP_NUM_THREADS=str(threads), CCX_NPROC_EQUATION_SOLVER=str(threads))
 
 
 _HEAD = re.compile(
@@ -134,20 +160,7 @@ def run(
         work = keep if keep is not None else Path(tmp)
         work.mkdir(parents=True, exist_ok=True)
         (work / f"{name}.inp").write_text(deck_for_solver(deck))
-        fast = fast_threads()
-        if (
-            pastix_threads() > 0
-        ):  # PaStiX takes min(OMP_NUM_THREADS, CCX_NPROC_EQUATION_SOLVER) threads
-            n = str(pastix_threads())  # (ccx itself is built without OpenMP; OpenBLAS stays at 1)
-            env = dict(os.environ, OMP_NUM_THREADS=n, OPENBLAS_NUM_THREADS="1")
-            env["CCX_NPROC_EQUATION_SOLVER"] = n
-        elif fast > 0:  # SPOOLES-MT threads only; OpenMP and OpenBLAS stay at 1
-            env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
-            env["CCX_NPROC_EQUATION_SOLVER"] = str(fast)
-        else:
-            env = dict(
-                os.environ, OMP_NUM_THREADS=str(threads), CCX_NPROC_EQUATION_SOLVER=str(threads)
-            )
+        env = solver_env(threads)
         t0 = time.monotonic()
         c0 = resource.getrusage(resource.RUSAGE_CHILDREN)
         proc = subprocess.run(

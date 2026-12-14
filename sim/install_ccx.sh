@@ -1,24 +1,27 @@
 #!/usr/bin/env bash
-# Builds the pinned CalculiX solver (ccx 2.22, SPOOLES 2.2 (single-threaded: see sim/README.md), ARPACK and
-# OpenBLAS from apt) into .tools/ccx (git-ignored). The binary links ARPACK, OpenBLAS and the Fortran
-# runtime statically, so it needs no apt package to run and CI can cache .tools/ccx alone.
-# Usage: sim/install_ccx.sh        (idempotent; about 1 min the first time, then nothing).
+# Builds the pinned CalculiX solver (ccx 2.22, ARPACK and OpenBLAS from apt) into .tools/ (git-ignored). The
+# binaries link ARPACK, OpenBLAS and the Fortran runtime statically, so they need no apt package to run and CI
+# can cache them alone.
+# Usage: sim/install_ccx.sh        the default solver, PaStiX (the CalculiX author's fork, pinned to a git
+#                                  commit, CPU only, no PaRSEC/CUDA) into .tools/ccx; ~10 min the first
+#                                  time (idempotent), see sim/README.md. Extra apt packages: cmake, git,
+#                                  libhwloc-dev, libudev-dev, libscotch-dev, liblapacke-dev, python3, pkg-config.
+#                                  (`pastix` is the same.)
+#        sim/install_ccx.sh spooles  the SPOOLES 2.2 build (single-threaded) into .tools/ccx-spooles: the explicit
+#                                  fallback, CCX_SOLVER=spooles at run time; ~1 min.
 #        sim/install_ccx.sh fast   the same sources with SPOOLES at -O3 and its multi-threaded solver
 #                                  (-DUSE_MT=1) into .tools/ccx-fast; opt-in at run time, see sim/README.md.
-#        sim/install_ccx.sh pastix the same sources linked with PaStiX (the CalculiX author's fork, pinned to a git
-#                                  commit, CPU only, no PaRSEC/CUDA) into .tools/ccx-pastix; ~10 min, opt-in, see
-#                                  sim/README.md. Extra apt packages: cmake, git, libhwloc-dev, libudev-dev, libscotch-dev,
-#                                  liblapacke-dev, python3, pkg-config.
 # Needs to build: gcc, gfortran, make, wget, libarpack2-dev, libopenblas-dev (Debian/Ubuntu names;
 # versions used are in sim/README.md and written to .tools/ccx/BUILT_WITH).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 variant=${1:-default}
-case "$variant" in default) root=$PWD/.tools/ccx ;; fast) root=$PWD/.tools/ccx-fast ;;
-  pastix) root=$PWD/.tools/ccx-pastix ;;
-  *) echo "usage: $0 [fast|pastix]" >&2; exit 2 ;; esac
+case "$variant" in default|pastix) variant=pastix; root=$PWD/.tools/ccx ;; spooles) root=$PWD/.tools/ccx-spooles ;;
+  fast) root=$PWD/.tools/ccx-fast ;;
+  *) echo "usage: $0 [spooles|fast|pastix]" >&2; exit 2 ;; esac
 bin=$root/bin/ccx
-if [ -x "$bin" ] && [[ "$("$bin" -v 2>&1 || true)" == *"Version 2.22"* ]]; then exit 0; fi
+want=""; [ "$variant" = pastix ] && want=PaStiX4CalculiX  # an older SPOOLES-only .tools/ccx is rebuilt
+if [ -x "$bin" ] && [[ "$("$bin" -v 2>&1 || true)" == *"Version 2.22"* ]] && { [ -z "$want" ] || grep -qs "$want" "$root/BUILT_WITH"; }; then exit 0; fi
 if ! command -v gfortran >/dev/null || [ ! -e /usr/lib/"$(gcc -dumpmachine)"/libarpack.so ]; then
   sudo=""; [ "$(id -u)" -ne 0 ] && sudo=sudo
   $sudo apt-get update -qq

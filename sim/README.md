@@ -8,7 +8,7 @@ with the command given) unless marked **published** (with source and test condit
 
 | What | Command | Wall | Peak memory |
 |---|---|---|---|
-| Build the pinned solver (CalculiX 2.22 + SPOOLES 2.2, sha256-checked sources; ARPACK, OpenBLAS and the Fortran runtime linked statically) into `.tools/ccx` | `sim/install_ccx.sh` (the landing check runs it; needs `gfortran libarpack2-dev libopenblas-dev`, installed by apt if missing; CI caches `.tools/ccx`) | 53-64 s once on 8 cores (136 s CPU, 17 MB kept), then 0 s | — |
+| Build the default solver (CalculiX 2.22 + PaStiX 6, SPOOLES 2.2 inside; sha256-checked sources; ARPACK, OpenBLAS and the Fortran runtime linked statically) into `.tools/ccx` | `sim/install_ccx.sh` (the landing check runs it; apt packages installed if missing; CI caches `.tools/ccx`). `sim/install_ccx.sh spooles` builds the SPOOLES fallback into `.tools/ccx-spooles` (53-64 s) | see "PaStiX" below, then 0 s | — |
 | Closed-form check (R2), in the landing check | `.venv/bin/python -m sim.plate` | 0.05 s | < 20 MiB |
 | Published-test check (R3), 10 axisymmetric cases | `.venv/bin/python -m sim.cases r3` | 198 s (5 parallel) | 52 MiB a case |
 | Round hole, axisymmetric (R4) | `.venv/bin/python -m sim.cases r4` | 74 s (5 parallel) | 34 MiB a case |
@@ -96,7 +96,19 @@ increment size were not varied here (not measured; the cost per iteration depend
 count, 30,376, and the iterations on the increment). Compute these from `*.sta` (columns:
 increment, attempt, iterations).
 
-### PaStiX instead of SPOOLES (run 720): opt-in `CCX_PASTIX`, default unchanged
+### PaStiX is the default solver (run 724; measured in 720)
+
+**Default: every run through `sim/ccx.py` and `sim/tooth.py` uses PaStiX with 1 thread; no variable needed.**
+- Threads: `CCX_THREADS=<n>` (default 1; `CCX_PASTIX=<n>` is the older name, still read). When running jobs side by
+  side give each 1 thread and keep jobs <= cores; 2-4 threads only for a single case alone on the host (8 shared cores:
+  8 threads cost 15x the CPU).
+- Fallback: `sim/install_ccx.sh spooles`, then `CCX_SOLVER=spooles` runs the SPOOLES build (`.tools/ccx-spooles`).
+- `CCX_FAST=<n>` (after `sim/install_ccx.sh fast`) still runs SPOOLES-MT with `n` threads and wins over both.
+- The check's plate case runs with PaStiX; the plate figure is in the table below (Landing check).
+
+Text below is run 720's account (written when PaStiX was opt-in; its `.tools/ccx-pastix` is now `.tools/ccx`).
+
+#### PaStiX instead of SPOOLES (run 720)
 
 `sim/install_ccx.sh pastix` builds `.tools/ccx-pastix` (~1.5 min with 8 cores): the same ccx 2.22 sources
 linked with **PaStiX 6** from the CalculiX author's fork (github.com/Dhondtguido/PaStiX4CalculiX, commit
