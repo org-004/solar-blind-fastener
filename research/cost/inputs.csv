@@ -1,0 +1,103 @@
+component,term,low,central,high,unit,kind,source,basis
+all,markup,0.15,0.30,0.50,fraction of cost,E,ours,contract maker's SG&A and profit over its cost to make (price = cost x (1 + markup))
+all,amort_years,5,3,2,years,E,ours,years of volume over which the one-off tooling is paid
+all,runs_per_year,2,4,8,runs/year,E,ours,production runs (setups and finishing lots) a year at every volume; longer runs at higher volume
+all,oee,0.85,0.70,0.55,fraction,E,ours,share of a machine's rated rate achieved (changeovers excluded: counted as setup)
+pin,mass_g,5.5,7,9,g,E,ours,1/4 in (6.35 mm) shank x 25-30 mm with 16.8 mm head (697: BobTail head OD) at 7.85 g/cm3
+pin,usd_kg,1.2,1.6,2.2,USD/kg,P/E,M1 ours,US wire rod 1.07 USD/kg (970 USD/nt Dec 2025) plus drawing and spheroidise-annealing to cold-heading wire (adder ours)
+pin,scrap,0.03,0.05,0.10,fraction,E,ours,cut-off and start-up loss in cold heading
+pin,ppm1,180,90,60,parts/min,P,M4,multi-station cold former: Hatebur 7-station up to 180 ppm; Hyodong 6-station 82 ppm; bolt headers 20-300 ppm
+pin,usd_h1,80,120,180,USD/h,E,ours,former + operator + floor and overhead
+pin,ppm2,200,120,80,parts/min,E,ours,roll-forming the locking grooves (thread roller)
+pin,usd_h2,50,70,100,USD/h,E,ours,thread roller + share of an operator
+pin,tooling_usd,5000,12000,25000,USD,P,M5,cold-forming tool set 5000-25000 USD by part geometry
+pin,wear_usd_k,0.5,1.0,2.0,USD/1000 pcs,E,ours,perishable punches and dies and roll dies
+pin,setup_h,4,8,16,h/run,E,ours,change-over of former and roller per run (at the former's rate)
+pin,heat_usd_kg,0.5,0.8,1.2,USD/kg,E,ours,quench and temper to Grade 5 class (lockbolt pins are hardened)
+pin,heat_lot_usd,150,250,400,USD/lot,E,ours,heat treater's minimum lot charge
+pin,coat_usd_kg,0.6,1.1,2.5,USD/kg,P/E,M6 ours,barrel zinc about 0.50 USD/lb (1.1/kg) central; high = zinc-flake for 25 years outdoors (ours)
+pin,coat_lot_usd,25,100,350,USD/lot,P,M7,finisher's minimum lot charge for small parts
+collar,mass_g,2.5,3,4,g,E,ours,1/4 in collar 0.37 in tall (Q3) of low-carbon steel
+collar,usd_kg,1.2,1.6,2.2,USD/kg,P/E,M1 ours,as pin
+collar,scrap,0.03,0.05,0.10,fraction,E,ours,as pin
+collar,ppm1,200,120,60,parts/min,P/E,M4 ours,nut-type multi-station former (within M4's 20-300 ppm)
+collar,usd_h1,80,120,180,USD/h,E,ours,as pin
+collar,ppm2,0,0,0,parts/min,E,ours,no second operation
+collar,usd_h2,0,0,0,USD/h,E,ours,none
+collar,tooling_usd,4000,10000,20000,USD,P/E,M5,within the 5000-25000 USD range (simple ring: lower end)
+collar,wear_usd_k,0.3,0.6,1.2,USD/1000 pcs,E,ours,as pin
+collar,setup_h,3,6,12,h/run,E,ours,as pin
+collar,heat_usd_kg,0,0,0,USD/kg,E,ours,collars are left soft to swage
+collar,heat_lot_usd,0,0,0,USD/lot,E,ours,none
+collar,coat_usd_kg,0.6,1.1,2.5,USD/kg,P/E,M6 ours,as pin
+collar,coat_lot_usd,25,100,350,USD/lot,P,M7,as pin
+body,mass_g,2,2.5,3.5,g,E,ours,6.4 mm aluminium sleeve with dome head for 2-6 mm grip at 2.7 g/cm3
+body,usd_kg,4.5,6,8,USD/kg,P/E,M2 ours,LME 2.54 USD/kg (H1 2025) + US Midwest premium 1.34 USD/kg (2025 avg 61 c/lb) = 3.88; 5056 wire drawing adder ours
+body,scrap,0.03,0.06,0.10,fraction,E,ours,as pin
+body,ppm1,150,80,40,parts/min,P/E,M4 ours,multi-station former extruding the bore (slower than a solid pin)
+body,usd_h1,80,120,180,USD/h,E,ours,as pin
+body,ppm2,0,0,0,parts/min,E,ours,no second operation
+body,usd_h2,0,0,0,USD/h,E,ours,none
+body,tooling_usd,8000,15000,30000,USD,P/E,M5 ours,M5 range; deep backward extrusion of the bore puts it at the upper end (high above M5: ours)
+body,wear_usd_k,0.5,1.0,2.0,USD/1000 pcs,E,ours,as pin
+body,setup_h,4,8,16,h/run,E,ours,as pin
+body,heat_usd_kg,0,0,0,USD/kg,E,ours,5056 body used as formed
+body,heat_lot_usd,0,0,0,USD/lot,E,ours,none
+body,coat_usd_kg,0,0,4,USD/kg,E,ours,plain aluminium (catalogue Magna-Lok bodies are plain); high case anodised
+body,coat_lot_usd,0,0,300,USD/lot,E,ours,anodiser's minimum lot (high case only)
+mandrel,mass_g,3,3.5,4.5,g,E,ours,steel stem about 4 mm x 40 mm with head and break groove
+mandrel,usd_kg,1.2,1.6,2.2,USD/kg,P/E,M1 ours,as pin
+mandrel,scrap,0.03,0.05,0.10,fraction,E,ours,as pin
+mandrel,ppm1,200,120,60,parts/min,P/E,M4 ours,as pin (smaller part)
+mandrel,usd_h1,80,120,180,USD/h,E,ours,as pin
+mandrel,ppm2,200,120,80,parts/min,E,ours,roll the lock and break grooves
+mandrel,usd_h2,50,70,100,USD/h,E,ours,as pin
+mandrel,tooling_usd,5000,12000,25000,USD,P,M5,as pin
+mandrel,wear_usd_k,0.5,1.0,2.0,USD/1000 pcs,E,ours,as pin
+mandrel,setup_h,4,8,16,h/run,E,ours,as pin
+mandrel,heat_usd_kg,0.5,0.8,1.2,USD/kg,E,ours,hardened stem
+mandrel,heat_lot_usd,150,250,400,USD/lot,E,ours,as pin
+mandrel,coat_usd_kg,0.6,1.1,2.5,USD/kg,P/E,M6 ours,as pin
+mandrel,coat_lot_usd,25,100,350,USD/lot,P,M7,as pin
+assembly,mass_g,0,0,0,g,E,ours,no material
+assembly,usd_kg,0,0,0,USD/kg,E,ours,none
+assembly,scrap,0,0,0,fraction,E,ours,none
+assembly,ppm1,150,80,40,parts/min,E,ours,feed the mandrel into the body and pre-form the locking ring
+assembly,usd_h1,50,70,100,USD/h,E,ours,assembly machine + share of an operator
+assembly,ppm2,0,0,0,parts/min,E,ours,none
+assembly,usd_h2,0,0,0,USD/h,E,ours,none
+assembly,tooling_usd,5000,15000,40000,USD,E,ours,feeders and nests for a custom rivet
+assembly,wear_usd_k,0.1,0.3,0.6,USD/1000 pcs,E,ours,nests and pushers
+assembly,setup_h,2,4,8,h/run,E,ours,change-over
+assembly,heat_usd_kg,0,0,0,USD/kg,E,ours,none
+assembly,heat_lot_usd,0,0,0,USD/lot,E,ours,none
+assembly,coat_usd_kg,0,0,0,USD/kg,E,ours,none
+assembly,coat_lot_usd,0,0,0,USD/lot,E,ours,none
+stamped,mass_g,2,3,5,g,E,ours,stamped steel locating cone or toothed washer 16-20 mm across
+stamped,usd_kg,1.1,1.4,2.0,USD/kg,P/E,M3 ours,US HRC 885 USD/st (0.98 USD/kg Oct 2025) + cold rolling and slitting to strip (adder ours)
+stamped,scrap,0.25,0.40,0.60,fraction,E,ours,carrier strip and centre slug of a round part
+stamped,ppm1,300,150,60,parts/min,E,ours,progressive-die press strokes a minute
+stamped,usd_h1,70,100,150,USD/h,E,ours,press + operator + overhead
+stamped,ppm2,0,0,0,parts/min,E,ours,none
+stamped,usd_h2,0,0,0,USD/h,E,ours,none
+stamped,tooling_usd,15000,30000,60000,USD,E,ours,progressive die for a drawn cone with teeth
+stamped,wear_usd_k,0.2,0.5,1.0,USD/1000 pcs,E,ours,die sharpening
+stamped,setup_h,2,4,8,h/run,E,ours,die set and coil change
+stamped,heat_usd_kg,0,0,0,USD/kg,E,ours,none
+stamped,heat_lot_usd,0,0,0,USD/lot,E,ours,none
+stamped,coat_usd_kg,0.6,1.1,2.5,USD/kg,P/E,M6 ours,as pin
+stamped,coat_lot_usd,25,100,350,USD/lot,P,M7,as pin
+turned,mass_g,2,3,4,g,E,ours,turned aluminium locating cone 16 mm across
+turned,usd_kg,4.5,6,8,USD/kg,P/E,M2 ours,as body (6061 bar)
+turned,scrap,1.0,1.5,2.5,fraction,E,ours,chips and bar ends as a share of finished mass
+turned,ppm1,4,2,1,parts/min,E,ours,Swiss-type lathe cycle 15 / 30 / 60 s a part
+turned,usd_h1,60,90,130,USD/h,E,ours,CNC lathe + share of an operator + overhead
+turned,ppm2,0,0,0,parts/min,E,ours,none
+turned,usd_h2,0,0,0,USD/h,E,ours,none
+turned,tooling_usd,500,1500,3000,USD,E,ours,fixtures and programming (no hard tooling)
+turned,wear_usd_k,5,10,20,USD/1000 pcs,E,ours,inserts and drills
+turned,setup_h,2,4,6,h/run,E,ours,bar and program change-over
+turned,heat_usd_kg,0,0,0,USD/kg,E,ours,none
+turned,heat_lot_usd,0,0,0,USD/lot,E,ours,none
+turned,coat_usd_kg,2,4,8,USD/kg,E,ours,clear anodise by the kg
+turned,coat_lot_usd,100,200,400,USD/lot,E,ours,anodiser's minimum lot
