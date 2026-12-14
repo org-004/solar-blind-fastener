@@ -84,6 +84,22 @@ def jobs(group: str) -> list[Job]:
             ("flange_slot10x7_d10", f, replace(base, name="fs")),
             ("flange_slot10x7_d13_head", f, replace(base, name="fh", bulb_d=13.0)),
         ]
+    if group == "square":  # 3D round hole, every edge clamped on a 28 mm square: vs axisymmetric
+        sq = flange.Flange(travel=5.0, max_inc=0.02, hole_l=6.8, hole_w=6.8, length=14.0)
+        return [("square28_round6.8_d10", f, replace(sq, name="q1", clamp_all=True))]
+    if group == "s2s":  # round hole and head over the slot with the slot_alt contact settings
+        b2 = flange.Flange(travel=5.0, max_inc=0.01, penalty=2e5, contact="SURFACE TO SURFACE")
+        return [
+            ("round6.8_d10_pen2e5_s2s", f, replace(b2, name="b1", hole_l=6.8, hole_w=6.8)),
+            ("slot10x7_d13_head_pen2e5_s2s", f, replace(b2, name="b2", bulb_d=13.0)),
+        ]
+    if group == "slot_alt":  # the slot runs again with softer contact, to get past where they stop
+        base = flange.Flange(travel=5.0, max_inc=0.01, penalty=2e5)
+        return [
+            ("slot10x7_d10_pen2e5", f, replace(base, name="a1")),
+            ("slot10x7_d10_pen2e5_s2s", f, replace(base, name="a2", contact="SURFACE TO SURFACE")),
+            ("slot10x7_d13_head_pen2e5", f, replace(base, name="a3", bulb_d=13.0)),
+        ]
     raise SystemExit(f"unknown group {group}")
 
 

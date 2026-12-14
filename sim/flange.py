@@ -45,6 +45,7 @@ class Flange:
     max_inc: float = 0.01
     penalty: float = 1e6
     contact: str = "NODE TO SURFACE"
+    clamp_all: bool = False  # clamp every outer edge (a check against the axisymmetric model)
 
 
 def opening(f: Flange, th: float) -> tuple[float, float]:
@@ -144,7 +145,15 @@ def deck(f: Flange, m: Mesh3 | None = None) -> str:
     return (
         "*HEADING\nflange pull-through, 3D half model\n"
         + m.deck("C3D20R")
-        + nset("WALL", m.nodes_where(lambda x, y, z: abs(y + w2) < tol))
+        + nset(
+            "WALL",
+            m.nodes_where(
+                lambda x, y, z: (
+                    abs(y + w2) < tol
+                    or (f.clamp_all and (abs(y - w2) < tol or abs(x - f.length) < tol))
+                )
+            ),
+        )
         + nset("SYM", m.nodes_where(lambda x, y, z: abs(x) < tol))
         + nset("DRIVE", m.nodes_where(lambda x, y, z: abs(z - zt) < tol))
         + nset("HOLE", hole_nodes(m, f))
