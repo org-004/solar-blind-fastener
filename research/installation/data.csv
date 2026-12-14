@@ -1,0 +1,53 @@
+method,term,low,central,high,unit,kind,source,basis
+all,wage,20.00,25.55,38.45,USD/h,P,S1,BLS OOH solar PV installers May 2025: 10th pct $41600/2080 h; median $25.55/h; 90th pct $79970/2080 h
+all,burden,0.54,0.54,0.54,fraction,P,S2,NREL Q1-2024 UPV LaborBurdenRate (42% comp/insurance + 12% overhead)
+all,wage_skilled,30.18,30.18,30.18,USD/h,P,S1,BLS OOH structural iron and steel workers median May 2025 $62780/2080 h (used only for the crew-skill gap)
+all,module_w,710,600,528,W,P/D,S3 S2,low-cost case 710 W (FTC/DNV trial module); central 600 W ours (between the two); high-cost case 528 W (NREL Q1-2024 module 2.27x1.13 m at 20.6%)
+lockbolt,n,4,4,4,per module,P,S4,Nextracker/Huck tooling guide: module installation 4 F8 BobTail pins + 4 collars per unit
+lockbolt,part_usd,0.03,0.29,0.95,USD/fastener,P/E,S2 S5,low: NREL fastener price $3.3/kg x 8 g (mass ours); central: Zoro 1500-pk 1/4 in pin $0.17 + 250-pk collar $0.12; high: 10-pk stainless pin $0.33 + 10-pk collar $0.62
+lockbolt,bond_usd,0,0,0,USD/module,P,S6,NX Horizon manual: modules bond to the piers through the fasteners when correctly installed (no separate bonding part)
+lockbolt,handle_s,3,5,8,s/fastener,E,ours,take pin and collar from pouch; push pin through frame and rail holes; seat or spin collar by hand
+lockbolt,two_side_s,1,2,4,s/fastener,E,ours,hold collar on the rail side while the pin is pushed from the frame side
+lockbolt,set_s,2,4,5,s/fastener,P/E,S7,white paper: lockbolts can often be assembled in less than 5 s (high = 5 s; lower values ours)
+lockbolt,mark_s,0,0,0,s/fastener,P,S7,no torque and no torque stripe: witness marks form on the swaged collar
+lockbolt,audit_s,0,0,0,s/fastener,P,S7,no residual-torque audit possible or needed
+lockbolt,inspect_s,0.5,1,2,s/fastener,E,ours,visual check of the collar witness mark (white paper: quick and easy)
+lockbolt,rework_frac,0.005,0.01,0.02,fraction,E,ours,share of fasteners cut off and replaced
+lockbolt,rework_s,30,60,120,s/reworked fastener,E,ours,cut collar with cutter nose and set a new pin and collar
+bolt,n,4,4,4,per module,P,S8,module makers' bolted mounting: four M8 bolts through the frame mounting holes
+bolt,part_usd,0.07,0.69,0.69,USD/fastener,P/E,S2 S9,low: NREL $3.3/kg x 20 g (mass ours); central and high: Zoro M8x16 8.8 flange bolt 100-pk $0.57 + serrated flange nut 100-pk $0.12
+bolt,bond_usd,0,0,0.12,USD/module,E,ours,serrated nut bonds; high case adds four star washers at $0.03
+bolt,handle_s,3,5,8,s/fastener,E,ours,take bolt and nut; push bolt through holes; thread nut by hand
+bolt,two_side_s,1,2,4,s/fastener,E,ours,hold the nut or head on the far side while driving
+bolt,set_s,3,5,8,s/fastener,E,ours,run down and torque M8 to 17-23 N m (S8) with a cordless torque tool
+bolt,mark_s,1,2,3,s/fastener,P/E,S6,NX manual: torque mark on the bolt head and the part; time ours
+bolt,audit_s,0.5,1.5,4.5,s/fastener,E,ours,residual-torque audit of 5/10/15 % of bolts at 10/15/30 s each
+bolt,inspect_s,0.5,1,2,s/fastener,E,ours,visual check of torque marks
+bolt,rework_frac,0.01,0.02,0.05,fraction,E,ours,share of bolts re-torqued after audit
+bolt,rework_s,20,40,60,s/reworked fastener,E,ours,re-torque and re-mark
+single_bolt_clamp,n,1,1,2,per module,P,S10 S11,ATI RapidClamp: one bolt per module (2020); high = GameChange SpeedClamp two bolts per module (2024)
+single_bolt_clamp,part_usd,1.00,2.00,3.00,USD/fastener,E,ours,clamp + bolt + nut; no published clamp price found
+single_bolt_clamp,bond_usd,0,0,0,USD/module,P,S10,RapidClamp has an integrated electrical bond
+single_bolt_clamp,handle_s,3,5,8,s/fastener,E,ours,place clamp over the frame edge and start the bolt
+single_bolt_clamp,two_side_s,0,0,0,s/fastener,E,ours,top-down clamp worked from one side
+single_bolt_clamp,set_s,3,5,8,s/fastener,E,ours,run down and torque
+single_bolt_clamp,mark_s,1,2,3,s/fastener,E,ours,torque mark
+single_bolt_clamp,audit_s,0.5,1.5,4.5,s/fastener,E,ours,as bolt
+single_bolt_clamp,inspect_s,0.5,1,2,s/fastener,E,ours,as bolt
+single_bolt_clamp,rework_frac,0.01,0.02,0.05,fraction,E,ours,as bolt
+single_bolt_clamp,rework_s,20,40,60,s/reworked fastener,E,ours,as bolt
+rivet,n,4,4,4,per module,P/E,S12,GameChange two-piece rivet into the pre-punched module mounting holes (count ours: four holes)
+rivet,part_usd,0.03,0.29,0.95,USD/fastener,E,S5,pin + tubular collar priced as a 1/4 in lockbolt (ours: same family)
+rivet,bond_usd,0,0.12,0.12,USD/module,P/E,S13,GameChange's 2016 rivets bonded with a star washer; four at $0.03 (price ours); 2025 rivet bonding not stated
+rivet,handle_s,3,5,8,s/fastener,E,ours,as lockbolt
+rivet,two_side_s,1,2,4,s/fastener,E,ours,as lockbolt
+rivet,set_s,2,4,5,s/fastener,E,S7,as lockbolt
+rivet,mark_s,0,0,0,s/fastener,P,S12,non-torqued: no torque checks over the project's life
+rivet,audit_s,0,0,0,s/fastener,P,S12,as above
+rivet,inspect_s,0.5,1,2,s/fastener,E,ours,visual
+rivet,rework_frac,0.005,0.01,0.02,fraction,E,ours,as lockbolt
+rivet,rework_s,30,60,120,s/reworked fastener,E,ours,as lockbolt
+context,installed_usd_w,0.97,1.22,1.22,USD/Wdc,P,S14 S15,low: NREL Q1-2023 MSP 100 MW tracking; central/high: LBNL 2025 edition capacity-weighted 2024 tracking projects $1.22/Wdc
+context,sbos_labour_h_m2,0.4,0.4,0.4,h/m2 module,P,S2,NREL Q1-2024 PVConstructionLabor (piles + tracker + modules)
+context,sbos_wage,22,24,24,USD/h before burden,P,S2,NREL Q1-2024 SBOS labour MSP $22 MMP $24
+context,module_install_s,36.5,300,1440,person-s/module,P/D,S18 S16 S17,low: GameChange TwistClamp 2 workers x 18.25 s (2020 timed); central: AES traditional ~12 modules per person-hour (Maximo 24 is nearly double); high: Rosendin traditional 4-person crew 100 panels per 10-h shift
