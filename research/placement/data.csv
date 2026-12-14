@@ -1,0 +1,17 @@
+term,low,central,high,unit,kind,source,basis
+crew_n,2,2,2,people,P,S18 S17,crews of two carry and hang a module (GameChange TwistClamp 2 workers; Rosendin 2 beside the robot); four-person crews counted per module in 698's totals
+crew_carry_s,6,10,20,s/module,E,ours,two people walk 5-10 m from the staged stack with a 30-35 kg module at ~1 m/s and lift it to 1-2 m; low bounded by TwistClamp's whole 18.25 s cycle (S18)
+crew_set_s,2,3,5,s/module,E,ours,lower the module onto the rails and let go of one side; robot set step 3 s (library mechanisms-and-fastening KR 210)
+crew_align_s,2,8,20,s/module,E,ours,"both people nudge the module and sight four hole pairs from a p99 set-down error of 13-19 mm (704) to within the ~1 mm play of an M6 in a 7 mm slot; high bounded by Leapting's people (2 x 41.7 s = 83 person-s for align + insert + fasten, 698 fasten + insert 48 person-s central)"
+robot_carry_s,10,15,20,s/module,D,705,pick from the stack and swing to the slot (705 cycle table: pick 10-20 s)
+robot_set_s,3,4,5,s/module,D,705 library,set step 3 s planned (library KR 210 set cycle 18.7 s with 3 s set); 705's place-and-align 10-20 s
+robot_align_vision_s,1,3,6,s/module,E,ours,final camera look 0.5-1 s plus fine servo of 4.5 mm p99 (704) at low speed; inside 705's place-and-align 10-20 s
+robot_align_blind_s,2,8,20,s/module,E,ours,robot without vision holds the module while the people beside it nudge it onto the holes: same elapsed time as a crew's align step
+p99_lat_vision,4.49,4.49,4.49,mm,D,704,set-down error p99 lateral: vision robot (research/locating budget.py)
+p99_along_vision,3.67,3.67,3.67,mm,D,704,set-down error p99 along: vision robot
+p99_lat_blind,13.16,13.16,13.16,mm,D,704,set-down error p99 lateral: robot without a final look (Trinabot +-10 mm)
+p99_along_blind,14.26,14.26,14.26,mm,D,704,set-down error p99 along: robot without a final look
+p99_lat_crew,13.13,13.13,13.13,mm,D,704,set-down error p99 lateral: crew by hand
+p99_along_crew,18.79,18.79,18.79,mm,D,704,set-down error p99 along: crew by hand
+gap_fast_person_s,36.5,36.5,36.5,person-s/module,P,S18 (698),GameChange TwistClamp (module hangs on a self-locating clamp and is twisted to lock): 2 workers x 18.25 s; placing included
+gap_slow_person_s,300,300,300,person-s/module,P/D,S16 (698),AES traditional crew ~12 modules a person-hour; placing and fastening by bolt
