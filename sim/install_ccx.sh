@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 root=$PWD/.tools/ccx
 bin=$root/bin/ccx
-if [ -x "$bin" ] && "$bin" -v 2>/dev/null | grep -q "2.22"; then exit 0; fi
+if [ -x "$bin" ] && [[ "$("$bin" -v 2>&1 || true)" == *"Version 2.22"* ]]; then exit 0; fi
 if ! command -v gfortran >/dev/null || [ ! -e /usr/lib/"$(gcc -dumpmachine)"/libarpack.so ]; then
   sudo=""; [ "$(id -u)" -ne 0 ] && sudo=sudo
   $sudo apt-get update -qq
@@ -31,4 +31,4 @@ make -s -j"$jobs" ccx_2.22 CC=gcc \
   LIBS="$src/SPOOLES.2.2/spooles.a -larpack -lopenblas -lpthread -lm -lc" >/dev/null 2>&1
 cp ccx_2.22 "$bin"
 rm -rf "$src"
-"$bin" -v | grep 2.22
+"$bin" -v 2>&1 | grep "Version 2.22" || true

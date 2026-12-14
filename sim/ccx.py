@@ -1,4 +1,4 @@
-"""Runs the pinned CalculiX solver (sim/install_ccx.sh) on an input deck and reads its .dat output."""
+"""Runs the pinned CalculiX solver (sim/install_ccx.sh) on a deck and reads its .dat output."""
 
 from __future__ import annotations
 
@@ -41,8 +41,11 @@ def ccx_path() -> Path:
     return CCX
 
 
-_HEAD = re.compile(r"^\s*(total force|displacements|equivalent plastic strain)[^\n]*?set (\S+)"
-                   r" and time\s+(\S+)", re.I)
+_HEAD = re.compile(
+    r"^\s*(total force|displacements|equivalent plastic strain)[^\n]*?set (\S+)"
+    r" and time\s+(\S+)",
+    re.I,
+)
 
 
 def parse_dat(text: str) -> Result:

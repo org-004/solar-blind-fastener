@@ -1,7 +1,9 @@
-"""The named simulation cases behind sim/README.md, run in parallel; results to sim/results/<group>.json.
+"""The named simulation cases behind sim/README.md, run in parallel.
+
+Results go to sim/results/<group>.json.
 
 Run: `.venv/bin/python -m sim.cases <group> [--jobs N]`, group one of: r3, r4, sens, flange.
-Each case runs one single-threaded CalculiX process; wall time and peak memory are recorded per case.
+Each case is one single-threaded CalculiX process; wall time and peak memory are kept per case.
 """
 
 from __future__ import annotations
@@ -20,7 +22,6 @@ from sim import flange, pullthrough
 from sim.materials import (
     AL6005_T6,
     AL6063_T5,
-    AL6063_T6,
     AL6063_T6_TYP,
     ETA_SHEET_A,
 )
@@ -58,6 +59,7 @@ def jobs(group: str) -> list[Job]:
         return [
             ("round_d10", p, ROUND),
             ("round_d13_head", p, replace(ROUND, name="h13", bulb_d=13.0)),
+            ("round_d8_eta_effective", p, replace(ROUND, name="d8", bulb_d=8.0)),
             ("round_d9", p, replace(ROUND, name="d9", bulb_d=9.0)),
             ("round_d11", p, replace(ROUND, name="d11", bulb_d=11.0)),
         ]
@@ -66,8 +68,8 @@ def jobs(group: str) -> list[Job]:
         return [
             ("mu0.1", p, replace(r, name="s1", mu=0.1)),
             ("mu0.4", p, replace(r, name="s2", mu=0.4)),
-            ("eps_f0.25", p, replace(r, name="s3", eps_f=0.25)),
-            ("eps_f0.50", p, replace(r, name="s4", eps_f=0.5)),
+            ("eps_f0.20", p, replace(r, name="s3", eps_f=0.2)),
+            ("eps_f0.45", p, replace(r, name="s4", eps_f=0.45)),
             ("6063-T6_typical", p, replace(r, name="s5", sheet=AL6063_T6_TYP)),
             ("6063-T5_min", p, replace(r, name="s6", sheet=AL6063_T5)),
             ("6005-T6_min", p, replace(r, name="s7", sheet=AL6005_T6)),
@@ -93,7 +95,7 @@ def run_one(job: Job) -> dict[str, Any]:
         "peak_n": round(o.peak_n, 1),
         "peak_u_mm": round(o.peak_u_mm, 3),
         "limit": o.limit,
-        "max_peeq": round(max(o.peeq, default=0.0), 3),
+        "max_edge_strain": round(max(o.edge, default=0.0), 3),
         "last_u_mm": round(o.u_mm[-1], 3) if o.u_mm else 0.0,
         "solver_complete": o.complete,
         "wall_s": round(o.wall_s, 1),
@@ -101,7 +103,7 @@ def run_one(job: Job) -> dict[str, Any]:
         "curve": {
             "u_mm": [round(u, 4) for u in o.u_mm],
             "f_n": [round(v, 1) for v in o.f_n],
-            "peeq": [round(v, 4) for v in o.peeq],
+            "edge_strain": [round(v, 4) for v in o.edge],
         },
     }
 
@@ -129,8 +131,10 @@ def main() -> None:
     }
     (RESULTS / f"{a.group}.json").write_text(json.dumps(out, indent=1) + "\n")
     for r in rows:
-        print(f"{r['case']:28s} peak {r['peak_n']:7.0f} N at {r['peak_u_mm']:5.2f} mm "
-              f"({r['limit']}); wall {r['wall_s']:6.0f} s; RSS {r['peak_rss_mib']:.0f} MiB")
+        print(
+            f"{r['case']:28s} peak {r['peak_n']:7.0f} N at {r['peak_u_mm']:5.2f} mm "
+            f"({r['limit']}); wall {r['wall_s']:6.0f} s; RSS {r['peak_rss_mib']:.0f} MiB"
+        )
     print(f"total wall {out['wall_s_total']:.0f} s")
 
 

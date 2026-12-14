@@ -1,6 +1,6 @@
 """Closed-form check: a clamped circular plate under a ring load, CalculiX against plate theory.
 
-Deck units: mm, N, MPa. Run: `.venv/bin/python -m sim.plate` (prints both figures and the difference).
+Deck units: mm, N, MPa. Run: `.venv/bin/python -m sim.plate` (prints both and the difference).
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ class Plate:
 
 
 def closed_form(p: Plate, n: int = 2000) -> tuple[float, float]:
-    """Centre deflection [mm]: (Kirchhoff, Kirchhoff + transverse shear), integrated over the annulus.
+    """Centre deflection [mm]: (Kirchhoff, Kirchhoff + shear), integrated over the annulus.
 
     A ring load P at radius b on a plate clamped at r = a deflects the centre by
     P / (8 pi D) * ((a^2 - b^2) / 2 + b^2 ln(b / a)) (Maxwell reciprocity with the clamped plate's
@@ -115,9 +115,11 @@ def main() -> None:
     ap.add_argument("--nz", type=int, default=4)
     a = ap.parse_args()
     c = check(Plate(etype=a.etype, nr=a.nr, nz=a.nz))
-    print(f"centre deflection FE {c.fe_mm:.5f} mm; Kirchhoff {c.kirchhoff_mm:.5f} mm; "
-          f"Mindlin {c.mindlin_mm:.5f} mm; FE/Mindlin - 1 = {100 * c.diff:+.2f} %; "
-          f"clamp reaction {c.reaction_n:.2f} N; wall {c.wall_s:.2f} s")
+    print(
+        f"centre deflection FE {c.fe_mm:.5f} mm; Kirchhoff {c.kirchhoff_mm:.5f} mm; "
+        f"Mindlin {c.mindlin_mm:.5f} mm; FE/Mindlin - 1 = {100 * c.diff:+.2f} %; "
+        f"clamp reaction {c.reaction_n:.2f} N; wall {c.wall_s:.2f} s"
+    )
 
 
 if __name__ == "__main__":

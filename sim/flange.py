@@ -11,13 +11,17 @@ Deck units: mm, N, MPa. Run: `.venv/bin/python -m sim.flange --help`.
 from __future__ import annotations
 
 import argparse
+import itertools
 import math
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 
 from sim import ccx
 from sim.materials import AL6063_T6, STEEL, Metal
 from sim.mesh import Mesh2, Mesh3, graded, nset, surface
-from sim.pullthrough import Outcome, contact, evaluate, step
+from sim.pullthrough import GAP, EdgeStrain, Outcome, contact, evaluate, step
+
+Curve = Callable[[float], tuple[float, float]]
 
 
 @dataclass(frozen=True)
@@ -34,7 +38,7 @@ class Flange:
     bulb_h: float = 2.0
     sheet: Metal = AL6063_T6
     mu: float = 0.2
-    eps_f: float = 0.35
+    eps_f: float = 0.30
     travel: float = 5.0
     n_side: int = 8  # O-grid divisions on each short side (the long side has twice as many)
     n_rad: int = 14  # O-grid divisions from the opening outward
@@ -58,23 +62,21 @@ def opening(f: Flange, th: float) -> tuple[float, float]:
 
 def ogrid(
     m: Mesh2,
-    inner: object,
+    inner: Curve,
     half: float,
     n_side: int,
     rad: list[float],
     elset: str,
 ) -> None:
     """Rings from a curve inner(th) out to the half-square [0, half] x [-half, half]."""
-    assert callable(inner)
-    sides = [
+    sides: list[tuple[Curve, int]] = [
         (lambda s: (s * half, -half), n_side),  # bottom, x from 0 to half
         (lambda s: (half, -half + 2 * s * half), 2 * n_side),  # right, y up
         (lambda s: (half - s * half, half), n_side),  # top, x back to 0
     ]
     for edge, n in sides:
 
-        def f(s: float, u: float, edge: object = edge) -> tuple[float, float]:
-            assert callable(edge)
+        def f(s: float, u: float, edge: Curve = edge) -> tuple[float, float]:
             ox, oy = edge(s)
             ix, iy = inner(math.atan2(oy, ox))
             return ix + u * (ox - ix), iy + u * (oy - iy)
@@ -82,7 +84,8 @@ def ogrid(
         m.block(f, graded(n), rad, elset)
 
 
-def deck(f: Flange) -> str:
+def deck(f: Flange, m: Mesh3 | None = None) -> str:
+    """The deck; the mesh is built into m when given (for reading results by node)."""
     w2, t = f.width / 2, f.t
     rs, rb = f.body_d / 2, f.bulb_d / 2
     sq = rb + 3.0  # half-size of the O-grid square around the opening
@@ -96,29 +99,33 @@ def deck(f: Flange) -> str:
     p.block(lambda s, u: (s * sq, sq + u * (w2 - sq)), graded(f.n_side), graded(ns), "SHEET")
     nx = 8
     for y0, y1, n in ((-w2, -sq, ns), (-sq, sq, 2 * f.n_side), (sq, w2, ns)):
-        p.block(
-            lambda s, u, y0=y0, y1=y1: (sq + s * (f.length - sq), y0 + u * (y1 - y0)),
-            graded(nx, 4.0),
-            graded(n),
-            "SHEET",
-        )
-    m = Mesh3()
+
+        def right(s: float, u: float, y0: float = y0, y1: float = y1) -> tuple[float, float]:
+            return sq + s * (f.length - sq), y0 + u * (y1 - y0)
+
+        p.block(right, graded(nx, 4.0), graded(n), "SHEET")
+    m = m if m is not None else Mesh3()
     m.sweep(p, p.elsets["SHEET"], lambda x, y, w: w * t, graded(2), "SHEET")
     # Bulb plan: core square, ring to the body's radius, ring to the bulb's radius.
     b = Mesh2(order=2)
     a, nc = rs * 0.45, 4
     b.block(lambda s, u: (s * a, -a + 2 * u * a), graded(nc), graded(2 * nc), "CORE")
-    circ_body = lambda th: (rs * math.cos(th), rs * math.sin(th))  # noqa: E731
-    ogrid_out(b, lambda th: circ_body(th), a, nc, graded(3), "CORE", None)
+
+    def circ_body(th: float) -> tuple[float, float]:
+        return rs * math.cos(th), rs * math.sin(th)
+
+    ogrid_out(b, circ_body, a, nc, graded(3), "CORE", None)
     ogrid_out(b, circ_body, rs, nc, graded(max(4, round((rb - rs) / 0.4))), "RING", rb)
-    zt = t + f.bulb_h
+    tb = t + GAP
+    zt = tb + f.bulb_h
+    er = min(f.edge_r, 0.5 * (rb - rs))  # rounding stays clear of the body
 
     def zbot(x: float, y: float) -> float:
-        d = math.hypot(x, y) - (rb - f.edge_r)
-        return t if d <= 0 else t + f.edge_r - math.sqrt(max(f.edge_r**2 - d * d, 0.0))
+        d = math.hypot(x, y) - (rb - er)
+        return tb if d <= 0 else tb + er - math.sqrt(max(er**2 - d * d, 0.0))
 
-    m.sweep(b, b.elsets["CORE"], lambda x, y, w: -2.0 + w * (t + 2.0), graded(4), "BULB")
-    m.sweep(b, b.elsets["CORE"], lambda x, y, w: t + w * f.bulb_h, graded(2), "BULB")
+    m.sweep(b, b.elsets["CORE"], lambda x, y, w: -2.0 + w * (tb + 2.0), graded(4), "BULB")
+    m.sweep(b, b.elsets["CORE"], lambda x, y, w: tb + w * f.bulb_h, graded(2), "BULB")
     m.sweep(b, b.elsets["RING"], lambda x, y, w: zbot(x, y) * (1 - w) + zt * w, graded(2), "BULB")
     tol = 1e-6
     reach = rb + 2.5
@@ -126,27 +133,21 @@ def deck(f: Flange) -> str:
     def near(x: float, y: float) -> bool:
         return math.hypot(x, y) < reach
 
-    m.elsets["CRIT"] = [
-        e
-        for e in m.elsets["SHEET"]
-        if near(*m.nodes[m.elems[e - 1][0] - 1][:2])
-    ]
     slave = m.faces_where("SHEET", lambda x, y, z: abs(z - t) < tol and near(x, y))
-    slave += m.faces_where(
-        "SHEET", lambda x, y, z: math.hypot(*(lambda q: (x - q[0], y - q[1]))(
-            opening(f, math.atan2(y, x)))) < tol
-    )
+    slave += m.faces_where("SHEET", lambda x, y, z: on_edge(f, x, y))
     master = m.faces_where(
         "BULB", lambda x, y, z: abs(z - zbot(x, y)) < tol and math.hypot(x, y) > rs - tol
     )
-    master += m.faces_where("BULB", lambda x, y, z: abs(math.hypot(x, y) - rs) < tol and z <= t + tol)
+    master += m.faces_where(
+        "BULB", lambda x, y, z: abs(math.hypot(x, y) - rs) < tol and z <= tb + tol
+    )
     return (
         "*HEADING\nflange pull-through, 3D half model\n"
         + m.deck("C3D20R")
         + nset("WALL", m.nodes_where(lambda x, y, z: abs(y + w2) < tol))
         + nset("SYM", m.nodes_where(lambda x, y, z: abs(x) < tol))
         + nset("DRIVE", m.nodes_where(lambda x, y, z: abs(z - zt) < tol))
-        + nset("HOLE", m.nodes_where(lambda x, y, z: abs(x) < tol and abs(y - f.hole_w / 2) < tol))
+        + nset("HOLE", hole_nodes(m, f))
         + surface("SSHEET", slave)
         + surface("SBULB", master)
         + f.sheet.card()
@@ -159,21 +160,29 @@ def deck(f: Flange) -> str:
 
 
 def ogrid_out(
-    m: Mesh2, inner: object, half: float, n_side: int, rad: list[float], elset: str,
+    m: Mesh2,
+    inner: Curve,
+    half: float,
+    n_side: int,
+    rad: list[float],
+    elset: str,
     radius: float | None,
 ) -> None:
     """Rings from the half-square of `half` (radius None) or a circle of `half` out to a circle."""
-    assert callable(inner)
-    sides = [
+    sides: list[tuple[Curve, int, float, float]] = [
         (lambda s: (s * half, -half), n_side, -math.pi / 2, -math.pi / 4),
         (lambda s: (half, -half + 2 * s * half), 2 * n_side, -math.pi / 4, math.pi / 4),
         (lambda s: (half - s * half, half), n_side, math.pi / 4, math.pi / 2),
     ]
     for edge, n, th0, th1 in sides:
 
-        def f(s: float, u: float, edge: object = edge, th0: float = th0, th1: float = th1,
-              ) -> tuple[float, float]:
-            assert callable(edge) and callable(inner)
+        def f(
+            s: float,
+            u: float,
+            edge: Curve = edge,
+            th0: float = th0,
+            th1: float = th1,
+        ) -> tuple[float, float]:
             if radius is None:  # from the square (inner) to the circle `inner`
                 sx, sy = edge(s)
                 th = th0 + s * (th1 - th0)
@@ -186,10 +195,47 @@ def ogrid_out(
         m.block(f, graded(n), rad, elset)
 
 
+def on_edge(f: Flange, x: float, y: float) -> bool:
+    ox, oy = opening(f, math.atan2(y, x))
+    return math.hypot(x - ox, y - oy) < 1e-6
+
+
+def hole_nodes(m: Mesh3, f: Flange) -> list[int]:
+    """The opening's edge nodes on the flange's two faces."""
+    return m.nodes_where(lambda x, y, z: z in (0.0, f.t) and on_edge(f, x, y))
+
+
+def edge_strain(m: Mesh3, f: Flange) -> EdgeStrain:
+    """Largest true stretch of the opening's edge between neighbouring nodes, either face."""
+    ids = hole_nodes(m, f)
+    rows = [
+        sorted(
+            (i for i in ids if m.nodes[i - 1][2] == z),
+            key=lambda i: math.atan2(m.nodes[i - 1][1], m.nodes[i - 1][0]),
+        )
+        for z in (0.0, f.t)
+    ]
+
+    def g(d: dict[int, tuple[float, float, float]]) -> float:
+        worst = 0.0
+        for row in rows:
+            for a, b in itertools.pairwise(row):
+                pa, pb = m.nodes[a - 1], m.nodes[b - 1]
+                ua, ub = d[a], d[b]
+                l0 = math.dist(pa, pb)
+                l1 = math.dist([pa[k] + ua[k] for k in range(3)], [pb[k] + ub[k] for k in range(3)])
+                worst = max(worst, math.log(l1 / l0))
+        return worst
+
+    return g
+
+
 def solve(f: Flange) -> Outcome:
+    m = Mesh3()
+    text = deck(f, m)
+    res = ccx.run(text, f.name, allow_partial=True)
     # Half model: the joint's force is twice the reported one.
-    res = ccx.run(deck(f), f.name, allow_partial=True)
-    return evaluate(f, res, dof=3, scale=2.0)
+    return evaluate(f, res, edge_strain(m, f), dof=3, scale=2.0)
 
 
 def main() -> None:
@@ -201,9 +247,11 @@ def main() -> None:
     hl, hw = (float(v) for v in a.hole.split("x"))
     f = replace(Flange(), name="flange", hole_l=hl, hole_w=hw, bulb_d=a.bulb, travel=a.travel)
     o = solve(f)
-    print(f"peak {o.peak_n:.0f} N at {o.peak_u_mm:.2f} mm ({o.limit}); max PEEQ "
-          f"{max(o.peeq, default=0):.3f} at {o.u_mm[-1]:.2f} mm; wall {o.wall_s:.0f} s; "
-          f"peak RSS {o.rss_mib:.0f} MiB")
+    print(
+        f"peak {o.peak_n:.0f} N at {o.peak_u_mm:.2f} mm ({o.limit}); max edge strain "
+        f"{max(o.edge, default=0):.3f} at {o.u_mm[-1]:.2f} mm; wall {o.wall_s:.0f} s; "
+        f"peak RSS {o.rss_mib:.0f} MiB"
+    )
 
 
 if __name__ == "__main__":

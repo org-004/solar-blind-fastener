@@ -127,7 +127,9 @@ class Mesh3:
             self._ids[key] = nid
         return nid
 
-    def sweep(self, plan: Mesh2, elems: Sequence[int], z: ZMap, w: Sequence[float], elset: str) -> None:
+    def sweep(
+        self, plan: Mesh2, elems: Sequence[int], z: ZMap, w: Sequence[float], elset: str
+    ) -> None:
         """Sweeps plan elements through the levels w (0..1); z(x, y, w) gives the height."""
         if plan.order != 2:
             raise ValueError("sweep takes a quad8 plan")
@@ -189,4 +191,6 @@ def surface(name: str, faces: Sequence[tuple[int, int]]) -> str:
     """Element-face surface: (element id, face number)."""
     if not faces:
         raise ValueError(f"surface {name} is empty")
-    return "\n".join([f"*SURFACE,NAME={name},TYPE=ELEMENT", *(f"{e},S{f}" for e, f in faces)]) + "\n"
+    return (
+        "\n".join([f"*SURFACE,NAME={name},TYPE=ELEMENT", *(f"{e},S{f}" for e, f in faces)]) + "\n"
+    )

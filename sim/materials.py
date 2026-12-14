@@ -1,4 +1,4 @@
-"""Flow curves for the decks: Voce hardening fitted to a yield, a tensile strength and a uniform strain.
+"""Flow curves for the decks: Voce hardening fitted to yield, tensile strength and uniform strain.
 
 sigma(ep) = s0 + q (1 - exp(-b ep)); q and b are set so that necking (Considere: d sigma / d eps =
 sigma) falls at the true uniform strain eu with the engineering strength rm there.
@@ -55,6 +55,8 @@ AL6063_T5 = Metal("AL6063T5", 69_500, 0.33, 130, 175, 0.06, "EN 755-2 min (T5, t
 AL6005_T6 = Metal("AL6005T6", 69_500, 0.33, 225, 270, 0.06, "EN 755-2 min (T6 open, t<=5); eu ours")
 # The ETA-13/0255 test sheets are classed by strength only (Rm >= 165 / >= 215 MPa): the proof
 # stress and uniform strain are ours (an H-temper sheet at the class minimum).
-ETA_SHEET_A = Metal("ETASHEETA", 70_000, 0.33, 130, 165, 0.05, "ETA-13/0255 class A Rm>=165; rp, eu ours")
+ETA_SHEET_A = Metal(
+    "ETASHEETA", 70_000, 0.33, 130, 165, 0.05, "ETA-13/0255 class A Rm>=165; rp, eu ours"
+)
 # The bulb: 400-series stainless, kept elastic (its forming is not modelled).
 STEEL = Metal("STEEL", 200_000, 0.30, 1e9, 2e9, 0.1, "elastic, generic stainless")
