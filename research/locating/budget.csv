@@ -1,0 +1,31 @@
+kind,id,term,x_mm,y_mm,yaw_deg,tilt_deg,yaw_arms,dist,w_vision,w_blind,w_crew,basis,source
+error,M1,Module hole rows across the width (1096 +/-2 mm: each row +/-1),1.0,0,0,0,x,uniform,1,1,1,published,Jinko drawing via library parts.md (S-list of solar-bay-assembly bay/sources.md)
+error,M2,Module hole spacing along the frame (400 mm span; +/-1 mm: each hole +/-0.5),0,0.5,0,0,x,uniform,1,1,1,ours,no maker publishes it; taken at half the across-width tolerance
+error,M3,Module length and width +/-2 mm: hole to the edge the gripper or crew references,1.0,1.0,0,0,x,uniform,1,1,1,published,Suntech installation manual V2026 PDF p.12 (Length and width tolerance +/-2mm); read 2026-12-14
+error,M4,Module squareness (diagonals within 3 mm: hole pattern yaw to the edges),0,0,0.08,0,xy,uniform,1,1,1,ours,no maker publishes it; 3 mm diagonal difference on 2382 x 1134 gives 0.08 deg
+error,M5,Module frame bow (2 mm over the long side: local tilt at a hole),0,0,0,0.19,x,uniform,1,1,1,ours,no maker publishes it; tilt = 4 x bow / 2382 mm
+error,T1,Rail locating hole in the tube along the tube (EN 1090-2 class 2 proxy),1.0,0,0,0,x,uniform,0.71,1,1,published proxy,EN 1090-2 B.8 hole +/-1 (class 2) via library parts.md run 424 (no tracker figure published)
+error,T2,Rail set on the tube by clamp and jig (along and across the tube),2.0,2.0,0,0,x,uniform,0.71,1,1,ours,GameChange AutoSpace&Square jig publishes no figure (pv-magazine-usa 2017-05-19 read 2026-12-14); the org's 10 mm tab gives +/-3.90 / +/-1.93 (library parts.md)
+error,T3,Hole position on the punched rail (ISO 2768-m 400 mm class),0.5,0.5,0,0,x,uniform,0.71,1,1,ours,ISO 2768-1 class m (+/-0.5 at 120-400 mm) taken as the rail maker's tolerance; standard not read here
+error,T4,Rail yaw on the tube after squaring by jig,0,0,0.5,0,x,uniform,0.71,1,1,ours,no tracker publishes it; jig-squared rail
+error,T5,Tube straightness L/480 over 10.6 m: rail yaw,0,0,0.41,0,x,uniform,0.71,1,1,derived,ASTM A500 L/480 via library parts.md run 411 (rails following the bow)
+error,T6,Pile across-row error carried up as tube yaw (+/-15 mm over a 9191 mm span),0,0,0.19,0,x,uniform,0,1,1,derived,Trina Agile 1P manual p.15 +/-15 mm (library field.md) and NX Horizon span 9.191 m (library field.md run 171)
+error,T7,Tube twist between a module's two rails at install (relative roll),0,0.87,0,0.5,x,uniform,1,1,1,published,CS manual v3.3 s6.4 max twist 0.5 deg (library parts.md run 427); y = 100 mm rail height x 0.5 deg
+error,T8,Tube sag between bearings: relative lean of neighbouring rails,1.06,0,0,0.61,x,uniform,1,1,1,derived,124 x 3.0 tube 9.191 m simply supported with 8 modules: M = wL2/8 = 3.85 kN m; dphi = M x 1.144 m / EI = 0.61 deg; x = 100 mm x dphi
+error,D1,Placing device: robot with vision on panel and racking,1.0,1.0,0.1,0,xy,uniform,1,0,0,published (yaw ours),Cosmic Robotics on KUKA solutions page 2025-12: +/-1mm precision with in-house vision; read 2026-12-14
+error,D2,Placing device: robot without a final look (indexed to the tube),10.0,10.0,0.5,0,xy,uniform,0,1,0,published (yaw ours),Trinabot Buildex-D +/-10 mm (library mechanisms-and-fastening.md run 083); Luminous LUMI vehicle endpoint 1.65 cm median (AWS blog 2026-08-12 read 2026-12-14)
+error,D3,Placing device: crew of two by hand and eye before the first bolt,10.0,15.0,0.5,0,xy,uniform,0,0,1,ours,no published figure; set by eye to the neighbour's gap then slid until a staged bolt drops
+param,P_ARM_X,Hole offset along the rail from the module centre (yaw to lateral),200,,,,,,,,,published,400 mm hole span (Suntech manual V2026 Fig. 5; library parts.md)
+param,P_ARM_Y,Hole offset across the module from its centre (yaw to along-rail),548,,,,,,,,,published,1096 mm hole rows (library parts.md)
+param,M6_SLOT_W,M6 slot width (lateral),7.0,,,,,,,,,published,Suntech manual V2026 PDF p.15 7 x 10 mm holes for M6
+param,M6_SLOT_L,M6 slot length (along the rail),10.0,,,,,,,,,published,Suntech manual V2026 PDF p.15
+param,M6_RAIL_HOLE,Rail hole for M6 (ISO 273 medium),6.6,,,,,,,,,ours,ISO 273 medium series for M6 (standard not read here)
+param,M6_BODY,Fastener body through both holes (M6),6.0,,,,,,,,,published,M6 nominal
+param,M8_SLOT_W,M8 slot width (lateral),9.0,,,,,,,,,published,Suntech manual V2026 PDF p.15 9 x 14 mm holes for M8
+param,M8_SLOT_L,M8 slot length (along the rail),14.0,,,,,,,,,published,Suntech manual V2026 PDF p.15
+param,M8_RAIL_HOLE,Rail hole for M8 (ISO 273 medium),9.0,,,,,,,,,ours,ISO 273 medium series for M8 (standard not read here)
+param,M8_BODY,Fastener body through both holes (M8),8.0,,,,,,,,,published,M8 nominal
+param,MODULE_KG,Module mass,32.4,,,,,,,,,published,Jinko 2382 x 1134 (library parts.md)
+param,MU_RAIL,Friction of the module frame sliding on the rail,0.3,,,,,,,,,ours,anodised aluminium on galvanised steel; no test
+param,FLOAT_N_PER_MM,Lateral return stiffness of a floating head,2.0,,,,,,,,,published,SCHUNK AGE-F-XY-063-1 return 2.0 N/mm (library mechanisms-and-fastening.md run 349)
+param,FREE_HEIGHT,Free height above the frame flange under the laminate,23,,,,,,,,,derived,library parts.md (fasteners)
