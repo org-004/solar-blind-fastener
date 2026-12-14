@@ -1,0 +1,5 @@
+component,term,low,central,high,kind,source,basis
+body,tooling_usd,1000,5000,25000,P/E,S2 S1,the modified head's die set on 714's spread (as shared): low S2 simple die set; high S1 top of tool-set range; central ours
+body,extra_tooling_usd,114,1000,5000,P/E,S15 S2,extra insert or punch for teeth or ribs under the head: low S15 (one heading die); high S2's top (a second die set); central ours
+body,ppm2,0,0,120,E,ours,extra forming step: low and central none (teeth formed in the heading stroke); high a separate coining or knurling pass under the head at the mandrel groove roller's rate
+body,usd_h2,0,0,70,E,ours,the extra pass's machine + operator rate (as cost.py's mandrel roll-groove pass)
