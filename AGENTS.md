@@ -1,0 +1,38 @@
+# Working in this repository
+
+For every agent that builds or edits here. The task says what to deliver; this file says how
+to work. Tell a subagent you brief to read it first.
+
+## Build and test
+
+Nothing builds here yet. The task that lands the first code replaces this section with the
+commands, and leaves a landing check that is run as `tools/check.sh` and ends `check.sh: ok`.
+Fast checks are a goal of the project: a new test that takes over a minute is marked slow and
+kept out of the landing check.
+
+## Where things go
+
+The tree is the map: each directory holds one thing, with its tests beside the code, and each
+file opens with a comment that says what it is. Research goes under `research/<topic>/`, one
+README a topic, with its sources.
+
+## Rules that are not checks
+
+- **There is no bench test.** A figure is from a simulation run at a commit (with the command
+  that reproduces it), or published (with its source, date read and test condition), or ours
+  (an estimate, marked so, with its basis). Never present one kind as another.
+- **A simulation is trusted only as far as it is checked** against published test data or a
+  closed-form case; say which, and by how much it differs.
+- **What "correct" means is the owner's.** Do not loosen a tolerance, a load or a test, or
+  drop planned work, to make something pass. Leave it failing and say what you found.
+- **No claim of compliance.** The project is a feasibility study before an ETL / UL 2703
+  evaluation. Readings of standards and patents are an engineer's, not a lab's or a lawyer's.
+- **The same result on every machine.** A test bounds counts, never wall-clock time.
+- **Structure over prose.** A constraint becomes a test or a check first. A line in this file
+  is the last resort. Do not write documents that restate the code.
+- **`solar-bay-assembly` and `solar-bay-cell` are not changed from here.** What is taken from
+  them is copied, with a note of the commit it came from.
+- **Commits:** `Area: what changed`, then bullets in plain, complete sentences. No
+  attribution line.
+
+Units are SI: metres, newtons, pascals, seconds (millimetres in drawings and tables, labelled).
