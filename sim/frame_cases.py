@@ -32,7 +32,7 @@ from typing import Any
 
 from sim.blindside import Blind
 from sim.blindside_cases import describe, run
-from sim.materials import AL6063_T5, AL6063_T6, SLEEVE_STEEL
+from sim.materials import AL6063_T5, AL6063_T6, SLEEVE_HARD, SLEEVE_STEEL
 
 RESULTS = Path(__file__).resolve().parent / "results"
 
@@ -90,6 +90,7 @@ SWEEP = {  # R3, on 1.7 mm 6063-T5
 }
 SWEEP_UNRUN = {"bar_l24_across": bar(24.0, True)}  # fails the fit: shown, not run
 BEST = "bar_l22_across"  # R4's best one-part footprint, chosen from the sweep (README)
+BEST_LEGS = "bar_l22_across"  # the best with legs that bend (README)
 # A folded leg: two layers of the sleeve's ~1.2 mm wall (ours, 1/4 in body over its pin), not
 # bonded, bend as one plate 1.2 x sqrt(2) = 1.7 mm thick (equal plastic moment).
 LEG_T = 1.7
@@ -138,7 +139,21 @@ def group_cases(group: str) -> dict[str, Blind]:
             out[f"{BEST}_{k}"] = on(SWEEP[BEST], k)
         return out
     if group == "legs":  # the sweep's footprints with legs that bend (sleeve steel)
-        return {f"{k}_legs": deformable(SWEEP[k]) for k in ("bar_l22_across", "bar_l20_across")}
+        out = {
+            f"{k}_legs": deformable(SWEEP[k])
+            for k in ("bar_l22_across", "bar_l20_across", "cross4_l24x22")
+        }
+        # Bounds: legs twice as strong (a hardened or cold-worked stainless sleeve; ours), and
+        # the two layers acting as one 2.4 mm plate (twice the plastic moment)
+        out["bar_l22_across_legs_hard"] = replace(out["bar_l22_across_legs"], leg_metal=SLEEVE_HARD)
+        out["bar_l22_across_legs_thick"] = replace(out["bar_l22_across_legs"], bulb_h=2.4)
+        return out
+    if group == "flanges_legs":  # R4: the best footprint with legs that bend, on each flange
+        return {
+            f"{BEST_LEGS}_legs_{k}": on(deformable(SWEEP[BEST_LEGS]), k)
+            for k in FLANGES
+            if k != "t1.7_T5"
+        }
     raise SystemExit(f"unknown group {group}")
 
 

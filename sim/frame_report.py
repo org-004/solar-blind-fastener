@@ -197,7 +197,7 @@ def flanges(rs: dict[str, dict[str, Any]]) -> str:
         "| Match ratio 1,621 / 1,216 N | Peak kN (>= 1.95) |",
         "|---|---|---|---|---|---|",
     ]
-    for name in ("bar_l16_across", fc.BEST):
+    for name in ("bar_l16_across", fc.BEST, f"{fc.BEST_LEGS}_legs"):
         for fl in fc.FLANGES:
             r, ref = rs.get(cand_case(name, fl)), rs.get(lockbolt_case(fl))
             if r is None or ref is None:
@@ -208,6 +208,33 @@ def flanges(rs: dict[str, dict[str, Any]]) -> str:
                 f"| {name} | {fl} | {fmt(set_at(ref, F_RATED))} | {fmt(set_at(r, F_RATED))} "
                 f"| {rr} | {fmt_peak(r)} |"
             )
+    return "\n".join(out) + "\n"
+
+
+def legs(rs: dict[str, dict[str, Any]]) -> str:
+    """R3's footprints with legs that bend, against the same footprints rigid."""
+    ref = rs.get("lockbolt_L400_wall")
+    out = [
+        "| Footprint | Legs | Set at 1.621 kN mm | Match ratio 1,621 / 1,216 N "
+        "| Peak kN (>= 1.95) |",
+        "|---|---|---|---|---|",
+    ]
+    seen: set[str] = set()
+    for name, b in fc.group_cases("legs").items():
+        base = name.split("_legs")[0]
+        rows = [] if base in seen else [(cand_case(base, "t1.7_T5"), "rigid (as run 712)")]
+        seen.add(base)
+        for key, what in [*rows, (name, "")]:
+            r = rs.get(key)
+            if not what:
+                m = b.leg_metal
+                assert m is not None
+                what = f"{m.name}, Rp {m.rp:g} / Rm {m.rm:g} MPa, {b.bulb_h:g} mm"
+            if r is None or ref is None:
+                out.append(f"| {key} | {what} | not run | | |")
+                continue
+            rr = " / ".join(fmt_ratio(ratio(r, ref, F)) for F in FORCES)
+            out.append(f"| {key} | {what} | {fmt(set_at(r, F_RATED))} | {rr} | {fmt_peak(r)} |")
     return "\n".join(out) + "\n"
 
 
@@ -228,6 +255,7 @@ def main() -> None:
     print("### R1: modelled length, lockbolt head, elastic\n\n" + length(rs))
     print("### R2: today's lockbolt on each flange (chosen model)\n\n" + lockbolts(rs))
     print("### R3: one-part footprints on 1.7 mm 6063-T5 (chosen model)\n\n" + sweep(rs))
+    print("### R3: the same footprints with legs that bend (1.7 mm 6063-T5)\n\n" + legs(rs))
     print("### R4: run 712's bar and the best footprint on each flange\n\n" + flanges(rs))
 
 

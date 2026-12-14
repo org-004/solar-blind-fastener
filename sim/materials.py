@@ -61,5 +61,6 @@ ETA_SHEET_A = Metal(
 # A folded leg of a stock rivet sleeve (run 721): low-carbon cold-heading steel as formed; ours
 # (no maker publishes a sleeve's flow curve).
 SLEEVE_STEEL = Metal("SLEEVESTEEL", 200_000, 0.30, 350, 450, 0.10, "low-carbon sleeve; ours")
+SLEEVE_HARD = Metal("SLEEVEHARD", 200_000, 0.30, 700, 850, 0.06, "bound, twice SLEEVE_STEEL; ours")
 # The bulb: 400-series stainless, kept elastic (its forming is not modelled).
 STEEL = Metal("STEEL", 200_000, 0.30, 1e9, 2e9, 0.1, "elastic, generic stainless")
