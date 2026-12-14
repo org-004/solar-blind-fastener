@@ -5,19 +5,29 @@
 # Usage: sim/install_ccx.sh        (idempotent; about 1 min the first time, then nothing).
 #        sim/install_ccx.sh fast   the same sources with SPOOLES at -O3 and its multi-threaded solver
 #                                  (-DUSE_MT=1) into .tools/ccx-fast; opt-in at run time, see sim/README.md.
+#        sim/install_ccx.sh pastix the same sources linked with PaStiX (the CalculiX author's fork, pinned to a git
+#                                  commit, CPU only, no PaRSEC/CUDA) into .tools/ccx-pastix; ~10 min, opt-in, see
+#                                  sim/README.md. Extra apt packages: cmake, git, libhwloc-dev, libudev-dev, libscotch-dev,
+#                                  liblapacke-dev, python3, pkg-config.
 # Needs to build: gcc, gfortran, make, wget, libarpack2-dev, libopenblas-dev (Debian/Ubuntu names;
 # versions used are in sim/README.md and written to .tools/ccx/BUILT_WITH).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 variant=${1:-default}
 case "$variant" in default) root=$PWD/.tools/ccx ;; fast) root=$PWD/.tools/ccx-fast ;;
-  *) echo "usage: $0 [fast]" >&2; exit 2 ;; esac
+  pastix) root=$PWD/.tools/ccx-pastix ;;
+  *) echo "usage: $0 [fast|pastix]" >&2; exit 2 ;; esac
 bin=$root/bin/ccx
 if [ -x "$bin" ] && [[ "$("$bin" -v 2>&1 || true)" == *"Version 2.22"* ]]; then exit 0; fi
 if ! command -v gfortran >/dev/null || [ ! -e /usr/lib/"$(gcc -dumpmachine)"/libarpack.so ]; then
   sudo=""; [ "$(id -u)" -ne 0 ] && sudo=sudo
   $sudo apt-get update -qq
   $sudo apt-get install -y -qq gfortran libarpack2-dev libopenblas-dev make wget >/dev/null
+fi
+if [ "$variant" = pastix ] && { ! command -v cmake >/dev/null || [ ! -e /usr/lib/"$(gcc -dumpmachine)"/libudev.so ]; }; then
+  sudo=""; [ "$(id -u)" -ne 0 ] && sudo=sudo
+  $sudo apt-get update -qq
+  $sudo apt-get install -y -qq cmake git libhwloc-dev libudev-dev libscotch-dev liblapacke-dev python3 pkg-config >/dev/null
 fi
 src=$root/src
 rm -rf "$src"; mkdir -p "$src" "$root/bin"; cd "$src"
@@ -29,6 +39,9 @@ SUMS
 mkdir SPOOLES.2.2; tar xzf spooles.2.2.tgz -C SPOOLES.2.2; tar xjf ccx_2.22.src.tar.bz2
 jobs=$(( $(nproc) < 4 ? $(nproc) : 4 ))
 mt_flag=""; mt_lib=""
+if [ "$variant" = pastix ]; then  # SPOOLES stays in the binary (other solvers, the default when SOLVER= is not given)
+  sed -i 's|^  OPTLEVEL = -O$|  OPTLEVEL = -O3|' SPOOLES.2.2/Make.inc
+fi
 if [ "$variant" = fast ]; then  # -O3 (the stock -O is 1.2x slower) and the threaded factor/solve
   sed -i 's|^  OPTLEVEL = -O$|  OPTLEVEL = -O3|' SPOOLES.2.2/Make.inc; mt_flag="-DUSE_MT=1"; mt_lib=$src/SPOOLES.2.2/MT/src/spoolesMT.a
 fi
@@ -36,14 +49,53 @@ fi
   sed -i 's|^  CFLAGS = \$(OPTLEVEL)$|  CFLAGS = $(OPTLEVEL) -w -fcommon -std=gnu89|' Make.inc &&
   make -s lib >/dev/null 2>&1)
 if [ -n "$mt_flag" ]; then (cd SPOOLES.2.2/MT/src && make -s >/dev/null 2>&1); fi
-cd CalculiX/ccx_2.22/src
 lib=/usr/lib/$(gcc -dumpmachine)
+px_flag=""; px_lib=""; px_tail=""
+if [ "$variant" = pastix ]; then
+  # PaStiX4CalculiX (Guido Dhondt's fork; ccx 2.22 needs its API, upstream PaStiX 6.3 lacks pastixResetSteps etc.).
+  # Its tree assumes CUDA and PaRSEC and an older Python: build it CPU-only with empty stand-in headers and two
+  # one-line fixes to its code generator (the `imp` module is gone, '\s*' in a replacement string is an error).
+  px_commit=d6b493bc431ecf860b3578a2ee6a25f392eb44be
+  git clone -q https://github.com/Dhondtguido/PaStiX4CalculiX "$src/px"
+  git -C "$src/px" checkout -q "$px_commit"
+  px=$src/px; stubs=$src/stubs; mkdir -p "$stubs/parsec/utils" "$stubs/parsec/devices/cuda"
+  cat > "$stubs/cuda_stub.h" <<'STUB'
+#ifndef CUDA_STUB_H
+#define CUDA_STUB_H
+typedef void *cublasHandle_t; typedef int cublasStatus_t; typedef void *cudaStream_t; typedef int cudaError_t;
+typedef void *CUdeviceptr;
+typedef struct { float x, y; } cuFloatComplex; typedef struct { double x, y; } cuDoubleComplex;
+typedef struct gpu_device_s gpu_device_t;
+static inline int cudaFree(void *p) { (void)p; return 0; }
+#endif
+STUB
+  for f in cuda_runtime.h cuda_runtime_api.h cublas_v2.h cuda.h parsec.h parsec/data.h parsec/data_distribution.h \
+           parsec/utils/zone_malloc.h parsec/devices/cuda/dev_cuda.h; do echo '#include "cuda_stub.h"' > "$stubs/$f"; done
+  gen=$px/cmake_modules/morse_cmake/modules/precision_generator
+  sed -i 's|^add_subdirectory(test)|#&|; s|^add_subdirectory(example)|#&|' "$px/CMakeLists.txt"
+  sed -i 's|^import imp;|pass|' "$gen/genDependencies.py"
+  sed -i "s|^\( *\)replace = replace.replace('\\\\\*','\*');|&\n\1replace = replace.replace('\\\\s\*',' ');|" "$gen/genDependencies.py" "$gen/Conversion.py"
+  mkdir "$px/build"
+  (cd "$px/build" && PYTHONWARNINGS=ignore cmake .. -DCMAKE_INSTALL_PREFIX="$src/pxinst" -DCMAKE_BUILD_TYPE=Release \
+    -DPASTIX_WITH_PARSEC=OFF -DPASTIX_WITH_CUDA=OFF -DPASTIX_WITH_MPI=OFF -DPASTIX_ORDERING_SCOTCH=ON \
+    -DBUILD_SHARED_LIBS=OFF -DPASTIX_INT64=OFF -DCMAKE_C_FLAGS="-fopenmp -fcommon -w -I$stubs" >/dev/null 2>&1 &&
+    PYTHONWARNINGS=ignore make -s -j"$(nproc)" >/dev/null 2>&1 && make -s install >/dev/null 2>&1)
+  gomp=$(gcc -print-file-name=libgomp.a)
+  px_flag="-DPASTIX -I$src/pxinst/include -Wno-error=implicit-function-declaration -Wno-error=incompatible-pointer-types"
+  px_lib="$src/pxinst/lib/libpastix.a $src/pxinst/lib/libpastix_kernels.a $src/pxinst/lib/libspm.a $lib/libscotch.a $lib/libscotcherrexit.a $lib/libscotcherr.a $lib/libhwloc.a $lib/liblapacke.a"
+  px_tail="$gomp -lz -ldl -ludev"
+fi
+cd CalculiX/ccx_2.22/src
 make -s -j"$jobs" ccx_2.22 CC=gcc FC="gfortran -static-libgfortran -static-libgcc" \
-  CFLAGS="-w -O2 -fcommon -I $src/SPOOLES.2.2 -DARCH=Linux -DSPOOLES -DARPACK -DMATRIXSTORAGE -DNETWORKOUT $mt_flag" \
+  CFLAGS="-w -O2 -fcommon -I $src/SPOOLES.2.2 -DARCH=Linux -DSPOOLES -DARPACK -DMATRIXSTORAGE -DNETWORKOUT $mt_flag $px_flag" \
   FFLAGS="-w -O2 -fallow-argument-mismatch" \
-  LIBS="$mt_lib $src/SPOOLES.2.2/spooles.a $lib/libarpack.a $lib/libopenblas.a -lpthread -lm -lc" >/dev/null 2>&1
+  LIBS="$mt_lib $src/SPOOLES.2.2/spooles.a $px_lib $lib/libarpack.a $lib/libopenblas.a $px_tail -lpthread -lm -lc" >/dev/null 2>&1
 cp ccx_2.22 "$bin"
 { dpkg-query -W -f='${Package} ${Version}\n' gcc gfortran libarpack2-dev libopenblas-dev 2>/dev/null || true
+  if [ "$variant" = pastix ]; then
+    dpkg-query -W -f='${Package} ${Version}\n' cmake libscotch-dev libhwloc-dev liblapacke-dev libudev-dev 2>/dev/null || true
+    echo "PaStiX4CalculiX $px_commit"
+  fi
   echo "$(gcc -dumpmachine) $(gcc -dumpfullversion)"; } > "$root/BUILT_WITH"
 rm -rf "$src"; cat "$root/BUILT_WITH"
 "$bin" -v 2>&1 | grep "Version 2.22" || true

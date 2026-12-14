@@ -13,7 +13,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 CCX = REPO / ".tools" / "ccx" / "bin" / "ccx"
-CCX_FAST = REPO / ".tools" / "ccx-fast" / "bin" / "ccx"  # sim/install_ccx.sh fast: -O3, SPOOLES-MT
+CCX_FAST = REPO / ".tools" / "ccx-fast" / "bin" / "ccx"  # sim/install_ccx.sh fast: -O3, SPOOLES-MTCCX_PASTIX = REPO / ".tools" / "ccx-pastix" / "bin" / "ccx"  # sim/install_ccx.sh pastix: PaStiX 6 (CPU)
 
 # CalculiX expands axisymmetric elements to a 2 degree wedge: forces it reports or takes are per
 # 2 degrees, so a whole ring is 180 times the reported figure (checked on a pressure case).
@@ -42,11 +42,29 @@ def fast_threads() -> int:
     return int(raw) if raw.isdigit() else 0
 
 
+def pastix_threads() -> int:
+    """Solver threads asked for by the opt-in CCX_PASTIX=<n> (0 = off, the default)."""
+    raw = os.environ.get("CCX_PASTIX", "")
+    return int(raw) if raw.isdigit() else 0
+
+
+def deck_for_solver(deck: str) -> str:
+    """With CCX_PASTIX set, makes every `*STATIC` step name the PaStiX solver (cases stay untouched)."""
+    if pastix_threads() > 0:
+        return deck.replace("*STATIC\n", "*STATIC,SOLVER=PASTIX\n")
+    return deck
+
+
 def ccx_path() -> Path:
-    """The solver binary: .tools/ccx, or .tools/ccx-fast when CCX_FAST is set to a thread count.
+    """The solver binary: .tools/ccx; .tools/ccx-fast when CCX_FAST is set to a thread count;
+    .tools/ccx-pastix when CCX_PASTIX is (it wins when both are).
 
     Raises with the install command when it is missing.
     """
+    if pastix_threads() > 0:
+        if not CCX_PASTIX.exists():
+            raise FileNotFoundError(f"{CCX_PASTIX} missing: run sim/install_ccx.sh pastix")
+        return CCX_PASTIX
     if fast_threads() > 0:
         if not CCX_FAST.exists():
             raise FileNotFoundError(f"{CCX_FAST} missing: run sim/install_ccx.sh fast")
@@ -114,9 +132,12 @@ def run(
     with tempfile.TemporaryDirectory() as tmp:
         work = keep if keep is not None else Path(tmp)
         work.mkdir(parents=True, exist_ok=True)
-        (work / f"{name}.inp").write_text(deck)
+        (work / f"{name}.inp").write_text(deck_for_solver(deck))
         fast = fast_threads()
-        if fast > 0:  # SPOOLES-MT threads only; OpenMP and OpenBLAS stay at 1
+        if pastix_threads() > 0:  # PaStiX runs its own threads; OpenMP and OpenBLAS stay at 1
+            env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
+            env["CCX_NPROC_EQUATION_SOLVER"] = str(pastix_threads())
+        elif fast > 0:  # SPOOLES-MT threads only; OpenMP and OpenBLAS stay at 1
             env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
             env["CCX_NPROC_EQUATION_SOLVER"] = str(fast)
         else:
