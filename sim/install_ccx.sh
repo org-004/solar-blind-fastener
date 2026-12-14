@@ -79,10 +79,11 @@ STUB
   sed -i 's|^import imp;|pass|' "$gen/genDependencies.py"
   sed -i "s|^\( *\)replace = replace.replace('\\\\\*','\*');|&\n\1replace = replace.replace('\\\\s\*',' ');|" "$gen/genDependencies.py" "$gen/Conversion.py"
   mkdir "$px/build"
+  fail() { echo "install_ccx.sh: $1 failed, last lines of its log:" >&2; tail -n 40 "$src/$2.log" >&2; exit 1; }
   (cd "$px/build" && PYTHONWARNINGS=ignore cmake .. -DCMAKE_INSTALL_PREFIX="$src/pxinst" -DCMAKE_BUILD_TYPE=Release \
     -DPASTIX_WITH_PARSEC=OFF -DPASTIX_WITH_CUDA=OFF -DPASTIX_WITH_MPI=OFF -DPASTIX_ORDERING_SCOTCH=ON \
-    -DBUILD_SHARED_LIBS=OFF -DPASTIX_INT64=OFF -DCMAKE_C_FLAGS="-fopenmp -fcommon -w -I$stubs" >/dev/null 2>&1 &&
-    PYTHONWARNINGS=ignore make -s -j"$(nproc)" >/dev/null 2>&1 && make -s install >/dev/null 2>&1)
+    -DBUILD_SHARED_LIBS=OFF -DPASTIX_INT64=OFF -DCMAKE_C_FLAGS="-fopenmp -fcommon -w -I$stubs") >"$src/cmake.log" 2>&1 || fail cmake cmake
+  (cd "$px/build" && PYTHONWARNINGS=ignore make -s -j"$(nproc)" && make -s install) >"$src/pxmake.log" 2>&1 || fail "PaStiX make" pxmake
   gomp=$(gcc -print-file-name=libgomp.a)
   px_flag="-DPASTIX -I$src/pxinst/include -Wno-error=implicit-function-declaration -Wno-error=incompatible-pointer-types"
   px_lib="$src/pxinst/lib/libpastix.a $src/pxinst/lib/libpastix_kernels.a $src/pxinst/lib/libspm.a $lib/libscotch.a $lib/libscotcherrexit.a $lib/libscotcherr.a $lib/libhwloc.a $lib/liblapacke.a"
@@ -92,7 +93,8 @@ cd CalculiX/ccx_2.22/src
 make -s -j"$jobs" ccx_2.22 CC=gcc FC="gfortran -static-libgfortran -static-libgcc" \
   CFLAGS="-w -O2 -fcommon -I $src/SPOOLES.2.2 -DARCH=Linux -DSPOOLES -DARPACK -DMATRIXSTORAGE -DNETWORKOUT $mt_flag $px_flag" \
   FFLAGS="-w -O2 -fallow-argument-mismatch" \
-  LIBS="$mt_lib $src/SPOOLES.2.2/spooles.a $px_lib $lib/libarpack.a $lib/libopenblas.a $px_tail -lpthread -lm -lc" >/dev/null 2>&1
+  LIBS="$mt_lib $src/SPOOLES.2.2/spooles.a $px_lib $lib/libarpack.a $lib/libopenblas.a $px_tail -lpthread -lm -lc" \
+  >"$src/ccxmake.log" 2>&1 || { echo "install_ccx.sh: ccx make failed:" >&2; tail -n 40 "$src/ccxmake.log" >&2; exit 1; }
 cp ccx_2.22 "$bin"
 { dpkg-query -W -f='${Package} ${Version}\n' gcc gfortran libarpack2-dev libopenblas-dev 2>/dev/null || true
   if [ "$variant" = pastix ]; then
