@@ -53,7 +53,7 @@ fi
   make -s lib >/dev/null 2>&1)
 if [ -n "$mt_flag" ]; then (cd SPOOLES.2.2/MT/src && make -s >/dev/null 2>&1); fi
 lib=/usr/lib/$(gcc -dumpmachine)
-px_flag=""; px_lib=""; px_tail=""
+px_flag=""; px_lib=""; px_tail=""; fc_rpath=""
 if [ "$variant" = pastix ]; then
   # PaStiX4CalculiX (Guido Dhondt's fork; ccx 2.22 needs its API, upstream PaStiX 6.3 lacks pastixResetSteps etc.).
   # Its tree assumes CUDA and PaRSEC and an older Python: build it CPU-only with empty stand-in headers and two
@@ -84,20 +84,31 @@ STUB
     -DPASTIX_WITH_PARSEC=OFF -DPASTIX_WITH_CUDA=OFF -DPASTIX_WITH_MPI=OFF -DPASTIX_ORDERING_SCOTCH=ON \
     -DBUILD_SHARED_LIBS=OFF -DPASTIX_INT64=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_C_FLAGS="-fopenmp -fcommon -w -I$stubs") >"$src/cmake.log" 2>&1 || fail cmake cmake
   (cd "$px/build" && PYTHONWARNINGS=ignore make -s -j"$(nproc)" && make -s install) >"$src/pxmake.log" 2>&1 || fail "PaStiX make" pxmake
-  static_lib() {  # Debian keeps the static libraries in $lib, Ubuntu may put some elsewhere (scotch-7/)
-    local f; for f in "$lib/lib$1.a" $(find /usr/lib /usr/local/lib -name "lib$1.a" 2>/dev/null | sort); do
+  static_lib() {  # Debian keeps the static libraries in $lib; Ubuntu 26.04 has no static libscotch: its shared
+    local f  # libraries are copied next to the binary (.tools/ccx/lib, found by rpath) so that CI can cache them
+    for f in "$lib/lib$1.a" $(find /usr/lib /usr/local/lib -name "lib$1.a" 2>/dev/null | sort); do
       [ -e "$f" ] && { echo "$f"; return; }
     done
-    echo "install_ccx.sh: no static lib$1.a found" >&2; exit 1
+    f=$(readlink -f "$lib/lib$1.so")
+    [ -e "$f" ] || { echo "install_ccx.sh: no static or shared lib$1 found" >&2; return 1; }
+    local sn; sn=$(readelf -d "$f" | sed -n 's/.*SONAME.*\[\(.*\)\]/\1/p')
+    mkdir -p "$root/lib"; cp "$f" "$root/lib/$sn"; echo "$root/lib/$sn"
   }
+  deps=""; for n in scotch scotcherrexit scotcherr hwloc lapacke; do deps="$deps $(static_lib $n)" || exit 1; done
+  if [ -d "$root/lib" ]; then  # the shared libraries SCOTCH itself needs
+    for so in "$root"/lib/*.so*; do  # (by soname, so that the cached copies are the ones found)
+      while read -r name path; do [ -e "$root/lib/$name" ] || cp "$path" "$root/lib/$name"; done \
+        < <(ldd "$so" | awk '/scotch/ && $3 ~ /^\// {print $1, $3}')
+    done
+    fc_rpath=" -Wl,--disable-new-dtags,-rpath,'\$\$ORIGIN/../lib'"
+  fi
+  px_lib="$src/pxinst/lib/libpastix.a $src/pxinst/lib/libpastix_kernels.a $src/pxinst/lib/libspm.a $deps"
   gomp=$(gcc -print-file-name=libgomp.a)
   px_flag="-DPASTIX -I$src/pxinst/include -Wno-error=implicit-function-declaration -Wno-error=incompatible-pointer-types"
-  deps=""; for n in scotch scotcherrexit scotcherr hwloc lapacke; do deps="$deps $(static_lib $n)" || exit 1; done
-  px_lib="$src/pxinst/lib/libpastix.a $src/pxinst/lib/libpastix_kernels.a $src/pxinst/lib/libspm.a $deps"
   px_tail="$gomp -lz -ldl -ludev"
 fi
 cd CalculiX/ccx_2.22/src
-make -s -j"$jobs" ccx_2.22 CC=gcc FC="gfortran -static-libgfortran -static-libgcc" \
+make -s -j"$jobs" ccx_2.22 CC=gcc FC="gfortran -static-libgfortran -static-libgcc${fc_rpath:-}" \
   CFLAGS="-w -O2 -fcommon -I $src/SPOOLES.2.2 -DARCH=Linux -DSPOOLES -DARPACK -DMATRIXSTORAGE -DNETWORKOUT $mt_flag $px_flag" \
   FFLAGS="-w -O2 -fallow-argument-mismatch" \
   LIBS="$mt_lib $src/SPOOLES.2.2/spooles.a $px_lib $lib/libarpack.a $lib/libopenblas.a $px_tail -lpthread -lm -lc" \
