@@ -106,6 +106,19 @@ increment, attempt, iterations).
 - `CCX_FAST=<n>` (after `sim/install_ccx.sh fast`) still runs SPOOLES-MT with `n` threads and wins over both.
 - The check's plate case runs with PaStiX; the plate figure is in the table below (Landing check).
 
+Run 724 (making it the default), figures:
+
+| Check | aarch64 (Debian 13, GCC 14.2) | x86_64 (CI, Ubuntu 26.04, GCC 15) |
+|---|---|---|
+| Plate centre deflection, PaStiX 1 thread (in `tools/check.sh`) | 0.0908879 mm (-0.2568 % vs Mindlin) | 0.0908879 mm (-0.2568 %); difference 0.0000 % |
+| Same with SPOOLES (before) | 0.0908879 mm | 0.0908879 mm |
+| Full `square`, no variables set (`python -m sim.cases square --jobs 1`) | 3755 N at 2.84 mm, **592 s**, 688 MiB RSS, load ~1 (720: 3754.6 N, 2.842 mm, 578 s) | not run |
+| CI, cold build / warm cache | | 11 min 26 s / 30 s (before: 2 min 25 s / 28 s) |
+
+On Ubuntu 26.04 `libscotch-dev` has no static library and CMake is 4.x: the script copies the shared SCOTCH
+libraries next to the binary (`.tools/ccx/lib`, found by rpath, so the cache alone is enough) and passes
+`-DCMAKE_POLICY_VERSION_MINIMUM=3.5` to the fork's build. A build step that fails prints its log tail.
+
 Text below is run 720's account (written when PaStiX was opt-in; its `.tools/ccx-pastix` is now `.tools/ccx`).
 
 #### PaStiX instead of SPOOLES (run 720)
