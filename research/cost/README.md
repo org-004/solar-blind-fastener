@@ -304,6 +304,73 @@ high: largest term tooling 0.217; to reach 0.215 it must fall by 0.308 (142% of 
 die set + insert that meets the limit at 60,000 (central, over 3 years): 10,014 USD (central 6,000; tooling term 0.043 USD)
 ```
 
+## A maker's premium and a sourced head die (716)
+
+```
+python3 -I research/cost/premium.py
+```
+
+**Answer. The 10 MW pass of `1p-published` (715) survives only if the maker sells the modified-head rivet
+at no more than 1.24x its stock price with 715's die (6,000 USD, ours), or 1.56x with the sourced die
+(514 USD); no maker publishes what it charges.** R1: Honsel, Gesipa/SFS, Bralo, Stanley (POP Avdel) and
+Howmet (Huck) all say they make customer-specific rivets or heads, but none publishes a premium, tooling
+charge, minimum or lead time (P1-P5); one Chinese maker customises structural blind rivets at a 50,000
+minimum (P6, at or below 60,000 a year). The only sourced premium is 714's S13, "more than ten times" a
+standard bolt for a special at low volume. R2: catalogue punch-and-die sets for cold heading cost
+**120-400 USD** (D1, D2; India 17-40 USD, D3 and S15), so the head's die set plus teeth insert is read as
+**148-514 USD** (ours, from those listings), far under 715's 10,014 USD limit; S1's 5,000-25,000 USD is a
+whole tool set for a new part. **`1p-published` central at 60,000 a year:** 1x **0.186 USD (+0.029)** with
+715's die, **0.147 (+0.069)** with the sourced die; 1.5x **0.247 (-0.032)** / **0.208 (+0.008)**; 2x
+**0.308 (-0.093)** / **0.269 (-0.053)**; 10x (S13) **1.284 (-1.069)**, never breaks even. So the die is no
+longer the risk; the premium is: 10 MW passes at 1x and at 1.5x with the sourced die, fails at 2x at any
+die cost (break-even 22-28 MW) and at S13's 10x. The largest die at which it passes is 10,014 USD at 1x and
+1,567 USD at 1.5x. `1p-shared` fails at every premium (largest 0.79x); the offshore row (S10's 0.087 USD
+rivet with the same head die and setup) passes up to 1.74x / 2.19x. The answer rests on one figure no
+page gives: the maker's price for its own rivet with a changed head. Until a quote settles it, size the
+concept for 10 MW only if the premium is believed under ~1.5x; at 2x it is sized for ~22-28 MW.
+
+Assumptions (ours): the premium multiplies the stock rivet (and on `1p-shared` every per-piece item),
+never the die or setup, which are priced on their own; D1's 400 USD "punch & die set" is the modified
+head's whole new tooling, plus S15's 114 USD insert for the teeth; S10's 100,000+ band (0.023) is a
+placeholder and 0.087 holds above 50,000 (the offshore break-evens at exactly 50,000 are that band's edge);
+no bias (711) is applied. Sources in `premium_sources.csv` (P published, Q quoted on a page), read
+2026-12-14; no company was contacted.
+
+```
+R1-R2: 11 sources in premium_sources.csv (P 5, Q 6); no maker publishes a premium, tooling charge or minimum for a modified head
+Limit at 60,000 (T = 2 s, robot alone, lockbolt at 1M): 0.215 USD; no bias; central; head die: 715 6,000 (ours), sourced 514
+
+(1) Price at 60,000 a year, USD (margin), and break-even T = 2 s, fasteners a year (MW)
+route         premium     die 715 central          break-even       die sourced          break-even
+1p-published  1x           0.186 (+0.029)          45,137 (7)    0.147 (+0.069)          22,863 (4)
+1p-published  1.5x         0.247 (-0.032)         84,671 (14)    0.208 (+0.008)          53,533 (9)
+1p-published  2x           0.308 (-0.093)        174,363 (28)    0.269 (-0.053)        134,960 (22)
+1p-published  10x          1.284 (-1.069)       never (never)    1.245 (-1.030)       never (never)
+1p-shared     1x           0.293 (-0.078)        139,442 (23)    0.254 (-0.039)         97,769 (16)
+1p-shared     1.5x         0.384 (-0.169)       never (never)    0.344 (-0.129)       never (never)
+1p-shared     2x           0.475 (-0.259)       never (never)    0.435 (-0.220)       never (never)
+1p-shared     10x          1.924 (-1.709)       never (never)    1.884 (-1.669)       never (never)
+1p-offshore   1x           0.151 (+0.064)          34,011 (6)    0.112 (+0.104)          17,690 (3)
+1p-offshore   1.5x         0.195 (+0.021)          50,000 (8)    0.155 (+0.060)          23,669 (4)
+1p-offshore   2x           0.238 (-0.023)         93,537 (15)    0.199 (+0.017)          50,000 (8)
+1p-offshore   10x          0.934 (-0.719)       never (never)    0.895 (-0.679)       never (never)
+premiums: 1x none (715), 1.5x ours, 2x ours, 10x S13
+
+(2) 1p-published by head die set + insert, central
+ die USD  basis                                   1x        break-even              1.5x        break-even
+     148  D2 + S15 low                0.144 (+0.071)        21,219 (3)    0.205 (+0.010)        51,200 (8)
+     514  D1 + S15 high               0.147 (+0.069)        22,863 (4)    0.208 (+0.008)        53,533 (9)
+   5,000  S1 low (whole tool set)     0.179 (+0.036)        41,295 (7)    0.240 (-0.025)       79,372 (13)
+   6,000  715 central (ours)          0.186 (+0.029)        45,137 (7)    0.247 (-0.032)       84,671 (14)
+  25,000  S1 high                     0.323 (-0.108)      111,253 (18)    0.384 (-0.169)      172,572 (28)
+
+(3) Where 60,000 a year stops passing (central)
+1p-published  largest premium: 1.24x at 715's die, 1.56x at the sourced die
+1p-shared     largest premium: 0.57x at 715's die, 0.79x at the sourced die
+1p-offshore   largest premium: 1.74x at 715's die, 2.19x at the sourced die
+1p-published  largest die set + insert: 10,014 USD at 1x, 1,567 USD at 1.5x, none at 2x (fails at a free die)
+```
+
 ## Contract makers (R5)
 
 - C&L Rivet (Thomasnet listing, read 2026-12-14): custom cold-headed rivets and specials, production
