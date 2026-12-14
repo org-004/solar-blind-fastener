@@ -4,6 +4,11 @@ A feasibility study, by simulation, of a line of **self-aligning, self-grounding
 that hold solar modules to the rails of single-axis trackers, and fit most of the module frames and
 rail systems sold today by different tracker makers.
 
+## Build and check
+
+One command on a fresh clone: `tools/check.sh` (makes `.venv`, builds the CalculiX solver with PaStiX, the default
+for all simulations, then lint, types and tests; ends `check.sh: ok`). Details: `AGENTS.md`, `sim/README.md`.
+
 ## What it is for
 
 Contractors bid for EPC work on how fast and how cheaply a crew or a machine can fasten modules.

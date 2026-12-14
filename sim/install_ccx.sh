@@ -1,24 +1,27 @@
 #!/usr/bin/env bash
-# Builds the pinned CalculiX solver (ccx 2.22, SPOOLES 2.2 (single-threaded: see sim/README.md), ARPACK and
-# OpenBLAS from apt) into .tools/ccx (git-ignored). The binary links ARPACK, OpenBLAS and the Fortran
-# runtime statically, so it needs no apt package to run and CI can cache .tools/ccx alone.
-# Usage: sim/install_ccx.sh        (idempotent; about 1 min the first time, then nothing).
+# Builds the pinned CalculiX solver (ccx 2.22, ARPACK and OpenBLAS from apt) into .tools/ (git-ignored). The
+# binaries link ARPACK, OpenBLAS and the Fortran runtime statically, so they need no apt package to run and CI
+# can cache them alone.
+# Usage: sim/install_ccx.sh        the default solver, PaStiX (the CalculiX author's fork, pinned to a git
+#                                  commit, CPU only, no PaRSEC/CUDA) into .tools/ccx; ~10 min the first
+#                                  time (idempotent), see sim/README.md. Extra apt packages: cmake, git,
+#                                  libhwloc-dev, libudev-dev, libscotch-dev, liblapacke-dev, python3, pkg-config.
+#                                  (`pastix` is the same.)
+#        sim/install_ccx.sh spooles  the SPOOLES 2.2 build (single-threaded) into .tools/ccx-spooles: the explicit
+#                                  fallback, CCX_SOLVER=spooles at run time; ~1 min.
 #        sim/install_ccx.sh fast   the same sources with SPOOLES at -O3 and its multi-threaded solver
 #                                  (-DUSE_MT=1) into .tools/ccx-fast; opt-in at run time, see sim/README.md.
-#        sim/install_ccx.sh pastix the same sources linked with PaStiX (the CalculiX author's fork, pinned to a git
-#                                  commit, CPU only, no PaRSEC/CUDA) into .tools/ccx-pastix; ~10 min, opt-in, see
-#                                  sim/README.md. Extra apt packages: cmake, git, libhwloc-dev, libudev-dev, libscotch-dev,
-#                                  liblapacke-dev, python3, pkg-config.
 # Needs to build: gcc, gfortran, make, wget, libarpack2-dev, libopenblas-dev (Debian/Ubuntu names;
 # versions used are in sim/README.md and written to .tools/ccx/BUILT_WITH).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 variant=${1:-default}
-case "$variant" in default) root=$PWD/.tools/ccx ;; fast) root=$PWD/.tools/ccx-fast ;;
-  pastix) root=$PWD/.tools/ccx-pastix ;;
-  *) echo "usage: $0 [fast|pastix]" >&2; exit 2 ;; esac
+case "$variant" in default|pastix) variant=pastix; root=$PWD/.tools/ccx ;; spooles) root=$PWD/.tools/ccx-spooles ;;
+  fast) root=$PWD/.tools/ccx-fast ;;
+  *) echo "usage: $0 [spooles|fast|pastix]" >&2; exit 2 ;; esac
 bin=$root/bin/ccx
-if [ -x "$bin" ] && [[ "$("$bin" -v 2>&1 || true)" == *"Version 2.22"* ]]; then exit 0; fi
+want=""; [ "$variant" = pastix ] && want=PaStiX4CalculiX  # an older SPOOLES-only .tools/ccx is rebuilt
+if [ -x "$bin" ] && [[ "$("$bin" -v 2>&1 || true)" == *"Version 2.22"* ]] && { [ -z "$want" ] || grep -qs "$want" "$root/BUILT_WITH"; }; then exit 0; fi
 if ! command -v gfortran >/dev/null || [ ! -e /usr/lib/"$(gcc -dumpmachine)"/libarpack.so ]; then
   sudo=""; [ "$(id -u)" -ne 0 ] && sudo=sudo
   $sudo apt-get update -qq
@@ -50,7 +53,7 @@ fi
   make -s lib >/dev/null 2>&1)
 if [ -n "$mt_flag" ]; then (cd SPOOLES.2.2/MT/src && make -s >/dev/null 2>&1); fi
 lib=/usr/lib/$(gcc -dumpmachine)
-px_flag=""; px_lib=""; px_tail=""
+px_flag=""; px_lib=""; px_tail=""; fc_rpath=""
 if [ "$variant" = pastix ]; then
   # PaStiX4CalculiX (Guido Dhondt's fork; ccx 2.22 needs its API, upstream PaStiX 6.3 lacks pastixResetSteps etc.).
   # Its tree assumes CUDA and PaRSEC and an older Python: build it CPU-only with empty stand-in headers and two
@@ -76,20 +79,40 @@ STUB
   sed -i 's|^import imp;|pass|' "$gen/genDependencies.py"
   sed -i "s|^\( *\)replace = replace.replace('\\\\\*','\*');|&\n\1replace = replace.replace('\\\\s\*',' ');|" "$gen/genDependencies.py" "$gen/Conversion.py"
   mkdir "$px/build"
+  fail() { echo "install_ccx.sh: $1 failed, last lines of its log:" >&2; tail -n 40 "$src/$2.log" >&2; exit 1; }
   (cd "$px/build" && PYTHONWARNINGS=ignore cmake .. -DCMAKE_INSTALL_PREFIX="$src/pxinst" -DCMAKE_BUILD_TYPE=Release \
     -DPASTIX_WITH_PARSEC=OFF -DPASTIX_WITH_CUDA=OFF -DPASTIX_WITH_MPI=OFF -DPASTIX_ORDERING_SCOTCH=ON \
-    -DBUILD_SHARED_LIBS=OFF -DPASTIX_INT64=OFF -DCMAKE_C_FLAGS="-fopenmp -fcommon -w -I$stubs" >/dev/null 2>&1 &&
-    PYTHONWARNINGS=ignore make -s -j"$(nproc)" >/dev/null 2>&1 && make -s install >/dev/null 2>&1)
+    -DBUILD_SHARED_LIBS=OFF -DPASTIX_INT64=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_C_FLAGS="-fopenmp -fcommon -w -I$stubs") >"$src/cmake.log" 2>&1 || fail cmake cmake
+  (cd "$px/build" && PYTHONWARNINGS=ignore make -s -j"$(nproc)" && make -s install) >"$src/pxmake.log" 2>&1 || fail "PaStiX make" pxmake
+  static_lib() {  # Debian keeps the static libraries in $lib; Ubuntu 26.04 has no static libscotch: its shared
+    local f  # libraries are copied next to the binary (.tools/ccx/lib, found by rpath) so that CI can cache them
+    for f in "$lib/lib$1.a" $(find /usr/lib /usr/local/lib -name "lib$1.a" 2>/dev/null | sort); do
+      [ -e "$f" ] && { echo "$f"; return; }
+    done
+    f=$(readlink -f "$lib/lib$1.so")
+    [ -e "$f" ] || { echo "install_ccx.sh: no static or shared lib$1 found" >&2; return 1; }
+    local sn; sn=$(readelf -d "$f" | sed -n 's/.*SONAME.*\[\(.*\)\]/\1/p')
+    mkdir -p "$root/lib"; cp "$f" "$root/lib/$sn"; echo "$root/lib/$sn"
+  }
+  deps=""; for n in scotch scotcherrexit scotcherr hwloc lapacke; do deps="$deps $(static_lib $n)" || exit 1; done
+  if [ -d "$root/lib" ]; then  # the shared libraries SCOTCH itself needs
+    for so in "$root"/lib/*.so*; do  # (by soname, so that the cached copies are the ones found)
+      while read -r name path; do [ -e "$root/lib/$name" ] || cp "$path" "$root/lib/$name"; done \
+        < <(ldd "$so" | awk '/scotch/ && $3 ~ /^\// {print $1, $3}')
+    done
+    fc_rpath=" -Wl,--disable-new-dtags,-rpath,'\$\$ORIGIN/../lib'"
+  fi
+  px_lib="$src/pxinst/lib/libpastix.a $src/pxinst/lib/libpastix_kernels.a $src/pxinst/lib/libspm.a $deps"
   gomp=$(gcc -print-file-name=libgomp.a)
   px_flag="-DPASTIX -I$src/pxinst/include -Wno-error=implicit-function-declaration -Wno-error=incompatible-pointer-types"
-  px_lib="$src/pxinst/lib/libpastix.a $src/pxinst/lib/libpastix_kernels.a $src/pxinst/lib/libspm.a $lib/libscotch.a $lib/libscotcherrexit.a $lib/libscotcherr.a $lib/libhwloc.a $lib/liblapacke.a"
   px_tail="$gomp -lz -ldl -ludev"
 fi
 cd CalculiX/ccx_2.22/src
-make -s -j"$jobs" ccx_2.22 CC=gcc FC="gfortran -static-libgfortran -static-libgcc" \
+make -s -j"$jobs" ccx_2.22 CC=gcc FC="gfortran -static-libgfortran -static-libgcc${fc_rpath:-}" \
   CFLAGS="-w -O2 -fcommon -I $src/SPOOLES.2.2 -DARCH=Linux -DSPOOLES -DARPACK -DMATRIXSTORAGE -DNETWORKOUT $mt_flag $px_flag" \
   FFLAGS="-w -O2 -fallow-argument-mismatch" \
-  LIBS="$mt_lib $src/SPOOLES.2.2/spooles.a $px_lib $lib/libarpack.a $lib/libopenblas.a $px_tail -lpthread -lm -lc" >/dev/null 2>&1
+  LIBS="$mt_lib $src/SPOOLES.2.2/spooles.a $px_lib $lib/libarpack.a $lib/libopenblas.a $px_tail -lpthread -lm -lc" \
+  >"$src/ccxmake.log" 2>&1 || { echo "install_ccx.sh: ccx make failed:" >&2; tail -n 40 "$src/ccxmake.log" >&2; exit 1; }
 cp ccx_2.22 "$bin"
 { dpkg-query -W -f='${Package} ${Version}\n' gcc gfortran libarpack2-dev libopenblas-dev 2>/dev/null || true
   if [ "$variant" = pastix ]; then

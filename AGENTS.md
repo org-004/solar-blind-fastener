@@ -11,10 +11,15 @@ runs the same script on every push to `main`. It installs the pinned tools in `r
 into the git-ignored `.venv` on first run (about a minute once, a few seconds after).
 
 - Setup is one command, `tools/check.sh`: it makes `.venv` (Python tools pinned in
-  `requirements-dev.txt`) and builds the simulation solver with `sim/install_ccx.sh` (about 1 min
-  once, into `.tools/ccx`). The solver is pinned there: CalculiX 2.22 and SPOOLES 2.2 by sha256 of
+  `requirements-dev.txt`) and builds the simulation solver with `sim/install_ccx.sh` (once, into
+  `.tools/ccx`). The solver is pinned there: CalculiX 2.22 and SPOOLES 2.2 by sha256 of
   the sources; the apt packages (gfortran, ARPACK, OpenBLAS) are listed with versions in
-  `sim/README.md`. The solver is single-threaded by default; opt-in `sim/install_ccx.sh fast` then `CCX_FAST=2` runs a 3D case 1.39x faster (SPOOLES-MT `-O3`, 2 threads, same peak force; `sim/README.md`). Never use OpenMP (it changed the result by -8.5 %). Faster still, opt-in `sim/install_ccx.sh pastix` then `CCX_PASTIX=<threads>` (PaStiX; same peak force and travel; full `square` 945 s with `CCX_FAST=2`, 578 s with 1 thread, 183 s with 4; `sim/README.md`).
+  `sim/README.md`. The default solver is PaStiX (CalculiX 2.22 + the CalculiX author's PaStiX 6 fork; first
+  build about 10 min with `cmake` and other apt packages, CI caches it), 1 thread, for every case and `sim/tooth.py`
+  alike. Threads: `CCX_THREADS=<n>`; when running several jobs side by side keep 1 each (jobs <= cores; 8 threads on
+  the shared host cost 15x the CPU), 2-4 only for one case alone. SPOOLES fallback: `sim/install_ccx.sh spooles`
+  then `CCX_SOLVER=spooles`. `CCX_FAST=<n>` after `sim/install_ccx.sh fast` still runs SPOOLES-MT (slower than
+  PaStiX). Never use OpenMP with SPOOLES (it changed the result by -8.5 %). Full `square`: 578 s on 1 thread, 183 s on 4 (`sim/README.md`).
 - Format: `.venv/bin/python -m ruff format .` fixes formatting; `ruff check --fix .` fixes some lint.
 - One test: `.venv/bin/python -m pytest path/to/name_test.py::test_name`.
 - Tests are `*_test.py` files beside the code they test, plain pytest functions with type hints.

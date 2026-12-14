@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import math
+import os
 
-from sim import plate
+from sim import ccx, plate
 from sim.materials import AL6063_T6, ETA_SHEET_A
 from sim.mesh import Mesh2, graded
 
@@ -34,3 +35,21 @@ def test_mesh_merges_shared_nodes_and_orients_quads() -> None:
         xy = [m.nodes[n - 1] for n in e[:4]]
         area = sum(xy[k][0] * xy[(k + 1) % 4][1] - xy[(k + 1) % 4][0] * xy[k][1] for k in range(4))
         assert area > 0
+
+
+def test_default_solver_is_pastix() -> None:
+    """With no CCX_* variable the plate (and every case) runs the PaStiX build, 1 thread."""
+    keys = ("CCX_THREADS", "CCX_PASTIX", "CCX_SOLVER", "CCX_FAST")
+    saved = {k: os.environ.pop(k) for k in keys if k in os.environ}
+    try:
+        assert ccx.ccx_path() == ccx.CCX_PASTIX
+        assert "*STATIC,SOLVER=PASTIX\n" in ccx.deck_for_solver(plate.deck(plate.Plate()))
+        assert ccx.solver_env()["CCX_NPROC_EQUATION_SOLVER"] == "1"
+        res = ccx.run(plate.deck(plate.Plate()), "plate")
+        print(f"plate solver log mentions PaStiX: {'pastix' in res.log.lower()}")
+        assert "pastix" in res.log.lower()
+        os.environ["CCX_SOLVER"] = "spooles"
+        assert "SOLVER=PASTIX" not in ccx.deck_for_solver(plate.deck(plate.Plate()))
+    finally:
+        os.environ.pop("CCX_SOLVER", None)
+        os.environ.update(saved)
