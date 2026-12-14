@@ -13,7 +13,8 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 CCX = REPO / ".tools" / "ccx" / "bin" / "ccx"
-CCX_FAST = REPO / ".tools" / "ccx-fast" / "bin" / "ccx"  # sim/install_ccx.sh fast: -O3, SPOOLES-MTCCX_PASTIX = REPO / ".tools" / "ccx-pastix" / "bin" / "ccx"  # sim/install_ccx.sh pastix: PaStiX 6 (CPU)
+CCX_FAST = REPO / ".tools" / "ccx-fast" / "bin" / "ccx"  # sim/install_ccx.sh fast: -O3, SPOOLES-MT
+CCX_PASTIX = REPO / ".tools" / "ccx-pastix" / "bin" / "ccx"  # sim/install_ccx.sh pastix: PaStiX 6
 
 # CalculiX expands axisymmetric elements to a 2 degree wedge: forces it reports or takes are per
 # 2 degrees, so a whole ring is 180 times the reported figure (checked on a pressure case).
@@ -134,9 +135,12 @@ def run(
         work.mkdir(parents=True, exist_ok=True)
         (work / f"{name}.inp").write_text(deck_for_solver(deck))
         fast = fast_threads()
-        if pastix_threads() > 0:  # PaStiX runs its own threads; OpenMP and OpenBLAS stay at 1
-            env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
-            env["CCX_NPROC_EQUATION_SOLVER"] = str(pastix_threads())
+        if (
+            pastix_threads() > 0
+        ):  # PaStiX takes min(OMP_NUM_THREADS, CCX_NPROC_EQUATION_SOLVER) threads
+            n = str(pastix_threads())  # (ccx itself is built without OpenMP; OpenBLAS stays at 1)
+            env = dict(os.environ, OMP_NUM_THREADS=n, OPENBLAS_NUM_THREADS="1")
+            env["CCX_NPROC_EQUATION_SOLVER"] = n
         elif fast > 0:  # SPOOLES-MT threads only; OpenMP and OpenBLAS stay at 1
             env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
             env["CCX_NPROC_EQUATION_SOLVER"] = str(fast)
