@@ -1,0 +1,8 @@
+id,source,url,date_read,what
+S1,Howmet Magna-Lok brochure (2023),https://www.howmet.com/wp-content/uploads/sites/3/2023/05/Magna-Lok_Brochure.pdf,2026-12-14,dimensions; installed shear / tensile min and typical; tools
+S2,Howmet Magna-Bulb brochure (2023),https://www.howmet.com/wp-content/uploads/sites/3/2023/05/Magna-Bulb_Brochure.pdf,2026-12-14,grip codes; shear / tensile by grip; tools
+S3,Avdel Monobolt 2771 sheet (Bossard copy),https://americas.bossard.com/content/ProductSpecSheets/STNFASE00185_1.pdf,2026-12-14,hole; grip; head; strengths (unlabelled columns)
+S4,Stanley Engineered Fastening Avibulb XT datasheet (search summary; PDF refused download),https://www.stanleyengineeredfastening.com/-/media/Web/SEF/Resources/Docs/Avdel/Avibulb_XT_EN_NA_2.pdf,2026-12-14,hole 6.6-7.0; shear 11.1 kN; tensile 6.8 kN typical
+S5,DIBt ETA-13/0255 of 22 July 2022 (GESIPA / G-BULB / PolyGrip / BULB-TITE),https://www.dibt.de/pdf_storage/2022/ETA-13!0255(8.06.02-495!16)e.pdf,2026-12-14,characteristic pull-out by sheet thickness and strength (Annexes 13 / 23 / 24)
+S6,Zoro and Fastener Superstore listings for 1/4 in external tooth lock washers (search snippets),https://www.fastenersuperstore.com/products/170462/external-tooth-lockwashers,2026-12-14,price at 1000 and 10000
+S7,Zoro listing C20285-017-3B U clips (search snippet),https://www.zoro.com/zoro-select-c20285-017-3b-u-clips-electro-zinc-pk2000-366498/i/G4736390/,2026-12-14,price at 2000

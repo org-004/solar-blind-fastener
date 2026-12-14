@@ -1,0 +1,5 @@
+family,group,part_no,description,pack_qty,usd_pack,seller,source,date_read,note
+part,etlw,25ETLW2Z-1000,1/4 in steel external tooth lock washer zinc,1000,29.55,Zoro,S6,2026-12-14,search-result snippet
+part,etlw,170462,1/4 in external tooth lock washer steel zinc,10000,273.90,Fastener Superstore,S6,2026-12-14,search-result snippet; 1-2 carton price
+part,uclip,C20285-017-3B,U clip electro zinc,2000,171.99,Zoro,S7,2026-12-14,search-result snippet; hole size not stated
+part,cap,ours,tapered plastic cap ~1/4 in,10000,100.00,ours,ours,2026-12-14,bound (ours): not looked up this run

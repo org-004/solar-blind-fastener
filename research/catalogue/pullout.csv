@@ -1,0 +1,6 @@
+rivet,sheet,rm_mpa,t_mm,hole_max_mm,pullout_kn,kind,source
+SG-C ALST 6.4x14.0 (SFS SolarGrip),aluminium,165,>=1.2,6.5,1.07,characteristic in grip 4-6 mm (1.02 outside it),S5 Annex 23
+SG-C ALST 6.4x14.0 (SFS SolarGrip),aluminium,215,>=1.2,6.5,1.34,characteristic in grip 4-6 mm (1.26 outside it),S5 Annex 23
+BT-C ALAL 6.3 (Bulb-Tite),aluminium,165,>=1.0,6.6,1.02,characteristic,S5 Annex 24
+BT-C ALAL 6.3 (Bulb-Tite),aluminium,215,>=1.0,6.6,1.33,characteristic,S5 Annex 24
+GBULB-C STST 6.4 (G-Bulb),steel S280-S350GD,280,>=1.21,6.8,1.17,characteristic tension,S5 Annex 13
