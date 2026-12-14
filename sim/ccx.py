@@ -13,6 +13,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 CCX = REPO / ".tools" / "ccx" / "bin" / "ccx"
+CCX_FAST = REPO / ".tools" / "ccx-fast" / "bin" / "ccx"  # sim/install_ccx.sh fast: -O3, SPOOLES-MT
 
 # CalculiX expands axisymmetric elements to a 2 degree wedge: forces it reports or takes are per
 # 2 degrees, so a whole ring is 180 times the reported figure (checked on a pressure case).
@@ -35,8 +36,21 @@ class Result:
     complete: bool = True  # False when the solver stopped early (allow_partial)
 
 
+def fast_threads() -> int:
+    """Solver threads asked for by the opt-in CCX_FAST=<n> (0 = off, the default)."""
+    raw = os.environ.get("CCX_FAST", "")
+    return int(raw) if raw.isdigit() else 0
+
+
 def ccx_path() -> Path:
-    """The solver binary; raises with the install command when it is missing."""
+    """The solver binary: .tools/ccx, or .tools/ccx-fast when CCX_FAST is set to a thread count.
+
+    Raises with the install command when it is missing.
+    """
+    if fast_threads() > 0:
+        if not CCX_FAST.exists():
+            raise FileNotFoundError(f"{CCX_FAST} missing: run sim/install_ccx.sh fast")
+        return CCX_FAST
     if not CCX.exists():
         raise FileNotFoundError(f"{CCX} missing: run sim/install_ccx.sh")
     return CCX
@@ -96,7 +110,14 @@ def run(
         work = keep if keep is not None else Path(tmp)
         work.mkdir(parents=True, exist_ok=True)
         (work / f"{name}.inp").write_text(deck)
-        env = dict(os.environ, OMP_NUM_THREADS=str(threads), CCX_NPROC_EQUATION_SOLVER=str(threads))
+        fast = fast_threads()
+        if fast > 0:  # SPOOLES-MT threads only; OpenMP and OpenBLAS stay at 1
+            env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
+            env["CCX_NPROC_EQUATION_SOLVER"] = str(fast)
+        else:
+            env = dict(
+                os.environ, OMP_NUM_THREADS=str(threads), CCX_NPROC_EQUATION_SOLVER=str(threads)
+            )
         t0 = time.monotonic()
         c0 = resource.getrusage(resource.RUSAGE_CHILDREN)
         proc = subprocess.run(

@@ -14,7 +14,7 @@ into the git-ignored `.venv` on first run (about a minute once, a few seconds af
   `requirements-dev.txt`) and builds the simulation solver with `sim/install_ccx.sh` (about 1 min
   once, into `.tools/ccx`). The solver is pinned there: CalculiX 2.22 and SPOOLES 2.2 by sha256 of
   the sources; the apt packages (gfortran, ARPACK, OpenBLAS) are listed with versions in
-  `sim/README.md`. The solver is single-threaded (a threaded build was measured and is not used).
+  `sim/README.md`. The solver is single-threaded by default; opt-in `sim/install_ccx.sh fast` then `CCX_FAST=2` runs a 3D case 1.39x faster (SPOOLES-MT `-O3`, 2 threads, same peak force; `sim/README.md`). Never use OpenMP (it changed the result by -8.5 %).
 - Format: `.venv/bin/python -m ruff format .` fixes formatting; `ruff check --fix .` fixes some lint.
 - One test: `.venv/bin/python -m pytest path/to/name_test.py::test_name`.
 - Tests are `*_test.py` files beside the code they test, plain pytest functions with type hints.
