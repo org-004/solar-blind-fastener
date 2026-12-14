@@ -108,15 +108,33 @@ def run_one(job: Job) -> dict[str, Any]:
     }
 
 
+def reevaluate(group: str) -> list[dict[str, Any]]:
+    """Peaks recomputed from the stored curves (after a change to the peak's definition only)."""
+    old = json.loads((RESULTS / f"{group}.json").read_text())
+    cases = {label: case for label, _, case in jobs(group)}
+    for r in old["cases"]:
+        c = r["curve"]
+        pk, pu, lim = pullthrough.peak(
+            c["u_mm"], c["f_n"], c["edge_strain"], cases[r["case"]].eps_f, r["solver_complete"]
+        )
+        r.update(peak_n=round(pk, 1), peak_u_mm=round(pu, 3), limit=lim)
+    rows: list[dict[str, Any]] = old["cases"]
+    return rows
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("group")
     ap.add_argument("--jobs", type=int, default=6)
+    ap.add_argument("--reevaluate", action="store_true", help="recompute peaks from stored curves")
     a = ap.parse_args()
     todo = jobs(a.group)
     t0 = time.monotonic()
-    with ProcessPoolExecutor(a.jobs) as ex:
-        rows = list(ex.map(run_one, todo))
+    if a.reevaluate:
+        rows = reevaluate(a.group)
+    else:
+        with ProcessPoolExecutor(a.jobs) as ex:
+            rows = list(ex.map(run_one, todo))
     commit = subprocess.run(
         ["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, check=False
     ).stdout.strip()
@@ -126,6 +144,7 @@ def main() -> None:
         "commit_of_run": commit,
         "command": f".venv/bin/python -m sim.cases {a.group}",
         "wall_s_total": round(time.monotonic() - t0, 1),
+        "peak_definition": "running median of 5 increments; edge-strain fracture onset",
         "simulated": True,
         "cases": rows,
     }

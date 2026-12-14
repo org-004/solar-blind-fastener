@@ -1,13 +1,14 @@
 {
  "group": "r4",
- "commit_of_run": "ee58c94",
+ "commit_of_run": "6e80503",
  "command": ".venv/bin/python -m sim.cases r4",
- "wall_s_total": 74.3,
+ "wall_s_total": 0.0,
+ "peak_definition": "running median of 5 increments; edge-strain fracture onset",
  "simulated": true,
  "cases": [
   {
    "case": "round_d10",
-   "peak_n": 3994.1,
+   "peak_n": 3985.9,
    "peak_u_mm": 3.259,
    "limit": "fracture onset",
    "max_edge_strain": 0.45,
@@ -846,7 +847,7 @@
   },
   {
    "case": "round_d8_eta_effective",
-   "peak_n": 2802.4,
+   "peak_n": 2797.9,
    "peak_u_mm": 2.726,
    "limit": "force maximum",
    "max_edge_strain": 0.234,
@@ -1159,9 +1160,9 @@
   },
   {
    "case": "round_d9",
-   "peak_n": 3451.4,
-   "peak_u_mm": 3.313,
-   "limit": "force maximum before fracture onset",
+   "peak_n": 3438.7,
+   "peak_u_mm": 3.32,
+   "limit": "fracture onset",
    "max_edge_strain": 0.352,
    "last_u_mm": 3.781,
    "solver_complete": false,
@@ -1619,7 +1620,7 @@
   },
   {
    "case": "round_d11",
-   "peak_n": 4616.9,
+   "peak_n": 4612.0,
    "peak_u_mm": 3.22,
    "limit": "fracture onset",
    "max_edge_strain": 0.512,

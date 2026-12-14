@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import statistics
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field, replace
 from typing import Protocol
@@ -160,26 +161,42 @@ def evaluate(
         out.u_mm.append(time * c.travel)
         out.f_n.append(-total[dof - 1] * scale)
         out.edge.append(strain.get(time, 0.0))
-    out.limit = "end of travel" if res.complete else "solver stopped"
+    out.peak_n, out.peak_u_mm, out.limit = peak(out.u_mm, out.f_n, out.edge, c.eps_f, res.complete)
+    return out
+
+
+def smooth(f: list[float], half: int = 2) -> list[float]:
+    """Running median over 2 * half + 1 increments: removes contact chatter near the maximum."""
+    return [statistics.median(f[max(0, i - half) : i + half + 1]) for i in range(len(f))]
+
+
+def peak(
+    u: list[float], f: list[float], edge: list[float], eps_f: float, complete: bool = True
+) -> tuple[float, float, str]:
+    """(peak force, its travel, what limits it) on the smoothed curve."""
+    fs = smooth(f)
+    limit = "end of travel" if complete else "solver stopped"
     best, best_u, broke = 0.0, 0.0, False
-    for i, (u, f, p) in enumerate(zip(out.u_mm, out.f_n, out.edge, strict=True)):
-        if p >= c.eps_f:
-            p0 = out.edge[i - 1] if i else 0.0
-            f0 = out.f_n[i - 1] if i else 0.0
-            u0 = out.u_mm[i - 1] if i else 0.0
-            w = (c.eps_f - p0) / (p - p0) if p > p0 else 1.0
-            fx, ux = f0 + w * (f - f0), u0 + w * (u - u0)
-            out.limit = "force maximum before fracture onset"
+    for i, (ui, fi, p) in enumerate(zip(u, fs, edge, strict=True)):
+        if i >= len(fs) - 2 and not complete:
+            break  # a stopped run's last increments have no full median window
+        if p >= eps_f:
+            p0 = edge[i - 1] if i else 0.0
+            f0 = fs[i - 1] if i else 0.0
+            u0 = u[i - 1] if i else 0.0
+            w = (eps_f - p0) / (p - p0) if p > p0 else 1.0
+            fx, ux = f0 + w * (fi - f0), u0 + w * (ui - u0)
+            limit = "force maximum before fracture onset"
             if fx >= best:
-                best, best_u, out.limit = fx, ux, "fracture onset"
+                best, best_u, limit = fx, ux, "fracture onset"
             broke = True
             break
-        if f > best:
-            best, best_u = f, u
-    if not broke and out.f_n and best > out.f_n[-1] * 1.001:
-        out.limit = "force maximum"
-    out.peak_n, out.peak_u_mm = best, best_u
-    return out
+        if fi > best:
+            best, best_u = fi, ui
+    if not broke and fs and best > fs[-1] * 1.001:
+        limit = "force maximum"
+    return best, best_u, limit
+
 
 
 def solve(c: Case) -> Outcome:
