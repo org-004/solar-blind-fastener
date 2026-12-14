@@ -18,6 +18,7 @@ with the command given) unless marked **published** (with source and test condit
 | 3D against axisymmetric (every edge clamped on a 28 mm square) | `.venv/bin/python -m sim.cases square --jobs 1` (opt-in `CCX_FAST=2`: 1.39x, see "Threads and build flags") | 23 min | 1.4 GiB |
 | One case by hand | `.venv/bin/python -m sim.pullthrough --help`, `.venv/bin/python -m sim.flange --help` | | |
 | Slow test (R3 at 0.7 mm) | `.venv/bin/python -m pytest -m slow sim` | ~65 s | |
+| Blind-side shapes over the slot (run 712): travel runs, then the tables | `.venv/bin/python -m sim.blindside_cases <group> --kind travel` (groups `baseline`, `families`, `size`, `sens`, `pos`), then `.venv/bin/python -m sim.blindside_report` | 46-79 min a case, 4-8 in parallel | 0.6-1.0 GiB a case (1.6 full model) |
 | Tooth into anodised 6063-T5: 2 shapes x 2 metals x 25 / 10 um layers (713) | `.venv/bin/python -m sim.tooth_cases teeth --jobs 3` | 5.5-7.5 min a case | 0.4 GiB a case |
 | Tooth sensitivities; Meyer/Tabor case; published ball test (713) | `... sens --jobs 4`, `... meyer --jobs 1`, `... ball --jobs 1` | 7-11 / 37 / 3 min | 0.2-0.6 GiB |
 | Tables of the tooth checks, bond, tooth count and setting margin (713) | `.venv/bin/python -m sim.bond` (reads `sim/results/tooth_*.json`) | 0.1 s | |
@@ -416,3 +417,123 @@ layer thick) is the assumption not varied, and it is what the WEEB check says is
   the a-spots; out of scope, and lab tests in the end.
 - The galvanised rail side (task R6, a SHOULD) was not modelled: zinc conducts, so a tooth there
   needs force, not cracking (research/bonding); stainless on zinc remains over the 0.6 V limit.
+
+## Blind-side shapes over the 7 x 10 slot (run 712) — simulated
+
+Which blind-side footprint, among shapes that pass the frame's 7 x 10 mm slot, holds 1,621 N
+(and 1,216 N) on the 1.7 mm flange. Every figure here is **simulated** at the commit that lands
+this section (CalculiX 2.22, the default build), with the command given; footprints are **ours**
+unless marked published.
+
+### Model (`sim/blindside.py`, cases `sim/blindside_cases.py`, tables `sim/blindside_report.py`)
+
+- The flange, slot, contact (surface-to-surface, penalty 2e5, friction 0.2), C3D20R mesh, wall
+  clamp and free edge, fracture criterion (hole-edge true tangential strain 0.30, ours) and peak
+  (5-increment running median) are those of `sim/flange.py` (the R4 table above). The flange is
+  **6063-T5 at EN 755-2 minimum** (Rp 130, Rm 175 MPa), the weakest temper named, unless a row
+  says otherwise.
+- The blind side is a rigid-like steel plate whose footprint is star-shaped about the 6.6 mm body:
+  `round` (a formed bulb), `legs` (straight legs of a width, as split-leg / tri-fold rivets or
+  folding wings), `bar` (two legs back to back: a toggle, folding wings, or a hammerhead that
+  turns). Its forming is not modelled (R5 not done).
+- **Permanent set is estimated** from each travel run: unloading parallel to the first, linear
+  loading line (set = u(F) - (u0 + F / k), k = 2.8-7.9 kN/mm from the first two increments).
+  Direct unloading runs (`--kind cycles`, one run per load level) are built in but stall at the
+  first unloading increment on the full mesh (the hole's wall drags on the body by friction;
+  3 of 3 at 1,621 N, `sim/results/blindside_setcheck.json`); on a coarse mesh (round 12 mm,
+  0.79 kN) the direct set was 0.184 mm against 0.179 mm estimated (-3 %). The first loading
+  line is a little softer than an unloading line, so the estimate errs a few per cent low.
+- ">=" marks a run that ended (end of travel, or the solver stopping) with the force still rising.
+
+### Joint limit (R2)
+
+The limit is the lower of (a) the peak (edge fracture onset or the force maximum) and (b) the
+force at which the permanent set reaches **1.15 mm, the set today's joint takes at 1,621 N on the
+same flange in the same model** (the 1/4 in Huck BobTail's 16.8 mm head, **published**, library
+`fastener-design-targets`, as a 16.8 mm round bearing; group `baseline`). Basis: UL 2703
+(clause 21, mechanical loading) and IEC 61215-2 (MQT 16, static mechanical load) apply the design
+load times 1.5 (the 1,621 N here includes it) and pass a mounting that holds without structural
+failure or loosening; no numeric set limit was found in the open sources read (the UL text is
+paywalled), and today's lockbolt joint passes them, so a new fastener should take no more set than
+it does on the same flange (ours). A strict alternative, **0.3 mm** (ours: about a bonding
+feature's bite, so that teeth stay seated after the test), is shown beside it: under it nothing
+here holds 1,621 N, today's head included (1.27 kN).
+
+Command: `.venv/bin/python -m sim.blindside_report` (prints the limit and every table below).
+
+### Today's joint (group `baseline`)
+
+| Case | Span mm | Outside slot mm2 | Peak kN (limit) | Edge fracture kN | Travel at 1.621 kN mm | Set after 1.216 / 1.621 kN mm | Force at 0.3 / 1.146 mm set kN | Joint limit kN (by) | Margin 1,621 / 1,216 N |
+|---|---|---|---|---|---|---|---|---|---|
+| lockbolt_head_d16.8 | 16.8 | 162.3 | >= 2.42 (end of travel) | not by 3.0 mm | 1.35 | 0.24 / 1.15 | 1.27 / 1.62 | 1.62 (set) | 1.00 / 1.33 |
+
+### Families (R1), 1.7 mm 6063-T5
+
+| Case | Span mm | Outside slot mm2 | Peak kN (limit) | Edge fracture kN | Travel at 1.621 kN mm | Set after 1.216 / 1.621 kN mm | Force at 0.3 / 1.146 mm set kN | Joint limit kN (by) | Margin 1,621 / 1,216 N |
+|---|---|---|---|---|---|---|---|---|---|
+| round_d13.2 | 13.2 | 77.5 | 2.47 (force maximum) | not by 5.0 mm | 2.63 | 1.03 / 2.26 | 0.96 / 1.24 | 1.24 (set) | 0.76 / 1.02 |
+| legs3_w4_d16 | 16.49 | 46.7 | 2.15 (fracture onset) | 2.15 | 2.62 | 1.10 / 2.23 | 0.98 / 1.22 | 1.22 (set) | 0.75 / 1.01 |
+| bar_w6_l16_across | 17.08 | 54.2 | 2.43 (fracture onset) | 2.43 | 2.04 | 0.47 / 1.81 | 1.12 / 1.44 | 1.44 (set) | 0.89 / 1.18 |
+| hammer_w6.6_l9.6_across | 11.65 | 18.2 | 1.27 (fracture onset) | 1.27 | - | 2.53 / - | 0.75 / 0.97 | 0.97 (set) | 0.60 / 0.79 |
+
+### Round bulb sizes (R3)
+
+| Case | Span mm | Outside slot mm2 | Peak kN (limit) | Edge fracture kN | Travel at 1.621 kN mm | Set after 1.216 / 1.621 kN mm | Force at 0.3 / 1.146 mm set kN | Joint limit kN (by) | Margin 1,621 / 1,216 N |
+|---|---|---|---|---|---|---|---|---|---|
+| round_d11 | 11.0 | 35.5 | >= 1.57 (solver stopped) | not by 3.5 mm | - | 1.98 / - | 0.82 / 1.05 | 1.05 (set) | 0.65 / 0.86 |
+| round_d12 | 12.0 | 53.6 | >= 1.75 (solver stopped) | not by 3.5 mm | 3.07 | 1.61 / 2.62 | 0.88 / 1.13 | 1.13 (set) | 0.70 / 0.93 |
+| round_d14 | 14.0 | 94.4 | 2.69 (force maximum) | not by 5.0 mm | 2.34 | 0.72 / 2.01 | 1.03 / 1.31 | 1.31 (set) | 0.81 / 1.08 |
+
+### Sensitivities of the 13.2 mm round bulb (R3)
+
+| Case | Span mm | Outside slot mm2 | Peak kN (limit) | Edge fracture kN | Travel at 1.621 kN mm | Set after 1.216 / 1.621 kN mm | Force at 0.3 / 1.146 mm set kN | Joint limit kN (by) | Margin 1,621 / 1,216 N |
+|---|---|---|---|---|---|---|---|---|---|
+| round_d13.2_t1.5 | 13.2 | 77.5 | >= 1.76 (end of travel) | not by 4.0 mm | 3.44 | 1.97 / 2.92 | 0.73 / 0.97 | 0.97 (set) | 0.60 / 0.80 |
+| round_d13.2_t2.0 | 13.2 | 77.5 | >= 2.68 (end of travel) | not by 4.0 mm | 0.99 | 0.17 / 0.76 | 1.37 / 1.72 | 1.72 (set) | 1.06 / 1.42 |
+| round_d13.2_T6 | 13.2 | 77.5 | >= 2.58 (end of travel) | not by 4.0 mm | 1.84 | 0.34 / 1.47 | 1.19 / 1.54 | 1.54 (set) | 0.95 / 1.27 |
+| round_d13.2_offset1.5 | 13.2 | 77.4 | >= 1.05 (solver stopped) | not by 0.9 mm | - | - / - | 0.94 / >= 1.09 | >= 1.05 (peak) | >= 0.65 / >= 0.87 |
+
+### Position in the slot (R3)
+
+| Case | Span mm | Outside slot mm2 | Peak kN (limit) | Edge fracture kN | Travel at 1.621 kN mm | Set after 1.216 / 1.621 kN mm | Force at 0.3 / 1.146 mm set kN | Joint limit kN (by) | Margin 1,621 / 1,216 N |
+|---|---|---|---|---|---|---|---|---|---|
+| round_d13.2_slot13_end_bound | 13.2 | 56.5 | >= 1.58 (end of travel) | not by 3.0 mm | - | 1.38 / - | 0.89 / 1.17 | 1.17 (set) | 0.72 / 0.96 |
+
+Runs: `.venv/bin/python -m sim.blindside_cases <group> --kind travel` for `baseline`,
+`families`, `size`, `sens`, `pos` (results in `sim/results/blindside_<group>.json`, 46-79 min a
+case single-threaded, 0.6-1.0 GiB, 1.6 GiB the full model). "Outside slot" is the footprint's area
+beyond the slot's edge; "span" its largest extent.
+
+### What it shows
+
+- **Strength is not the gate for a blind side that bears beyond the slot.** Round 13.2 mm
+  (2 x the body), three legs to a 16 mm circle and a 16 x 6 mm bar across the slot peak at
+  2.15-2.47 kN (1.33-1.52 x 1,621 N); a hammerhead that turns inside the slot's length
+  (9.6 x 6.6 mm) reaches edge fracture at 1.27 kN (0.78 x), like the 8 mm bearing in the R4 table.
+  The smallest round bulb shown to peak above 1.2 x 1,621 N is **13.2 mm** (12 mm stopped at
+  >= 1.75 kN, undecided; 11 mm >= 1.57 kN).
+- **Permanent set is the gate, and it is the flange's more than the shape's.** At 1,621 N every
+  shape that passes the slot takes 1.8-2.3 mm of set (estimated) against 1.15 mm for today's
+  16.8 mm head; across all shapes the force at a given set moves only 0.97-1.44 kN, because the
+  1.7 mm T5 flange bends from the frame wall. Under R2's limit the best family is the **bar across
+  the slot** (toggle or folding wings, 16 x 6 mm): 1.44 kN, **0.89 x 1,621 N**, 1.18 x 1,216 N;
+  round 13.2 mm 0.76 / 1.02; legs 0.75 / 1.01; round 14 mm 0.81 / 1.08.
+- **R3: no footprint that passes the slot holds 1,621 N with 1.2 x margin under R2's limit** on
+  1.7 mm 6063-T5 (today's head is 1.00 x by construction). Flange and temper move it more than
+  shape (round 13.2 mm): 2.0 mm 1.06 x, 1.5 mm 0.60 x, T6 0.95 x. Position: with both of the
+  bulb's ends as near the slot's ends as a 1.5 mm off-centre body puts the nearer one (a 13 mm
+  slot, a bound, group `pos`) 0.72 x against 0.76 x centred; the full off-centre model
+  (`round_d13.2_offset1.5`) was stopped at 0.9 mm of travel for time and gives no margin.
+- So the bound is the answer at 1,621 N: a blind side through the slot can match today's strength
+  but not today's stiffness on a 1.7 mm T5 flange. At 1,216 N (400 mm span) the round, legs and
+  bar hold at 1.01-1.18 x, short of 1.2 x.
+
+### What it lacks
+
+- Forming (R5) and a deformable blind side: the R3 check above shows a deformable aluminium
+  tri-fold acting like an 8 mm rigid disc; a stainless or steel blind side is assumed here.
+- Direct unloading on the full mesh (above): the sets are estimates.
+- Published footprints and pull-out data of split-leg, toggle and folding-wing blind sides were
+  not found in one search (McMaster lists tri-fold rivets without the formed span); the spans
+  here are the envelope's 16 mm blind side and twice the body.
+- R6 (wall time) is not done here; run 718 has since added `CCX_FAST=2` (above).
