@@ -1,0 +1,4 @@
+# Scientific packages for simulation code, pinned. Python 3.13.
+# Installed by `tools/env.sh science`; add further packages here, not in a new file.
+numpy==2.5.5
+scipy==1.18.1

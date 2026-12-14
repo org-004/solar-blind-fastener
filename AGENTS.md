@@ -5,10 +5,18 @@ to work. Tell a subagent you brief to read it first.
 
 ## Build and test
 
-Nothing builds here yet. The task that lands the first code replaces this section with the
-commands, and leaves a landing check that is run as `tools/check.sh` and ends `check.sh: ok`.
-Fast checks are a goal of the project: a new test that takes over a minute is marked slow and
-kept out of the landing check.
+Python 3.13. The landing check is `tools/check.sh`: ruff lint and format check, mypy (strict) and
+pytest on all Python in the repository; it ends `check.sh: ok`. Run it before every landing. CI
+runs the same script on every push to `main`. It installs the pinned tools in `requirements-dev.txt`
+into the git-ignored `.venv` on first run (about a minute once, a few seconds after).
+
+- Format: `.venv/bin/python -m ruff format .` fixes formatting; `ruff check --fix .` fixes some lint.
+- One test: `.venv/bin/python -m pytest path/to/name_test.py::test_name`.
+- Tests are `*_test.py` files beside the code they test, plain pytest functions with type hints.
+- A test that takes over a minute carries `@pytest.mark.slow`; the check skips it
+  (`-m "not slow"`). Run slow ones with `.venv/bin/python -m pytest -m slow`.
+- Scientific packages (numpy, scipy) are pinned in `requirements-science.txt`; `tools/env.sh science`
+  installs them into `.venv`. Add new packages there, pinned.
 
 ## Where things go
 

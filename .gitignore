@@ -1,5 +1,10 @@
-.DS_Store
+# Local environment made by tools/check.sh and tools/env.sh
+/.venv/
 __pycache__/
-/bazel-*
-/tidy_jobs/
-/stamp_jobs/
+*.pyc
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+# Simulation output
+/out/
