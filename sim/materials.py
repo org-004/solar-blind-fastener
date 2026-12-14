@@ -58,5 +58,8 @@ AL6005_T6 = Metal("AL6005T6", 69_500, 0.33, 225, 270, 0.06, "EN 755-2 min (T6 op
 ETA_SHEET_A = Metal(
     "ETASHEETA", 70_000, 0.33, 130, 165, 0.05, "ETA-13/0255 class A Rm>=165; rp, eu ours"
 )
+# A folded leg of a stock rivet sleeve (run 721): low-carbon cold-heading steel as formed; ours
+# (no maker publishes a sleeve's flow curve).
+SLEEVE_STEEL = Metal("SLEEVESTEEL", 200_000, 0.30, 350, 450, 0.10, "low-carbon sleeve; ours")
 # The bulb: 400-series stainless, kept elastic (its forming is not modelled).
 STEEL = Metal("STEEL", 200_000, 0.30, 1e9, 2e9, 0.1, "elastic, generic stainless")

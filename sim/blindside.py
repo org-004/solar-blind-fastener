@@ -78,6 +78,10 @@ class Blind:
     wall_top: str = "clamped"
     reach_y: float = 0.0  # legs or bar across the frame (+-y) reach this far (0: `reach`) [mm]
     n_far: int = 8  # sheet divisions along x beyond the O-grid, each side
+    # Deformable legs (run 721): None keeps the blind side elastic steel driven on its whole top
+    # face (rigid-like, run 712); a metal makes the part outside the body (`bulb_h` thick) of it,
+    # elastic-plastic, and drives the body's top only, so the legs bend as cantilevers.
+    leg_metal: Metal | None = None
 
     @property
     def full(self) -> bool:
@@ -301,7 +305,8 @@ def deck(b: Blind) -> Built:
 
     m.sweep(q, core, lambda x, y, w: -2.0 + w * (tb + 2.0), graded(4), "BULB")
     m.sweep(q, core, lambda x, y, w: tb + w * b.bulb_h, graded(2), "BULB")
-    m.sweep(q, ring, lambda x, y, w: zb(x, y) * (1 - w) + zt * w, graded(2), "BULB")
+    legs = "LEG" if b.leg_metal is not None else "BULB"
+    m.sweep(q, ring, lambda x, y, w: zb(x, y) * (1 - w) + zt * w, graded(2), legs)
     tol = 1e-6
     reach = rmax + 2.5
 
@@ -311,13 +316,15 @@ def deck(b: Blind) -> Built:
     slave = m.faces_where("SHEET", lambda x, y, z: abs(z - t) < tol and near(x, y))
     slave += m.faces_where("SHEET", lambda x, y, z: flange.on_edge(fl, x, y))
     master = m.faces_where(
-        "BULB",
+        legs,
         lambda x, y, z: abs(z - zb(x, y)) < tol and math.hypot(x - x0, y) > rs - tol,
     )
     master += m.faces_where(
         "BULB", lambda x, y, z: abs(math.hypot(x - x0, y) - rs) < tol and z <= tb + tol
     )
     top = m.nodes_where(lambda x, y, z: abs(z - zt) < tol)
+    if b.leg_metal is not None:  # drive the body only
+        top = [i for i in top if math.hypot(m.nodes[i - 1][0] - x0, m.nodes[i - 1][1]) < rs + tol]
     drive = min(top, key=lambda i: math.hypot(m.nodes[i - 1][0] - x0, m.nodes[i - 1][1]))
     text = (
         "*HEADING\nblind-side pull-through, 3D\n"
@@ -333,6 +340,11 @@ def deck(b: Blind) -> Built:
         + STEEL.card().split("*PLASTIC")[0]
         + f"*SOLID SECTION,ELSET=SHEET,MATERIAL={b.sheet.name}\n"
         + "*SOLID SECTION,ELSET=BULB,MATERIAL=STEEL\n"
+        + (
+            b.leg_metal.card() + f"*SOLID SECTION,ELSET=LEG,MATERIAL={b.leg_metal.name}\n"
+            if b.leg_metal is not None
+            else ""
+        )
         + contact(b.mu, b.penalty, b.contact)
         + "*BOUNDARY\nWALL,1,3\nTOP,1,2\n"
         + ("SYM,1,1\n" if not full else "")

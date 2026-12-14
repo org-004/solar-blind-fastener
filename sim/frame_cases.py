@@ -32,7 +32,7 @@ from typing import Any
 
 from sim.blindside import Blind
 from sim.blindside_cases import describe, run
-from sim.materials import AL6063_T5, AL6063_T6
+from sim.materials import AL6063_T5, AL6063_T6, SLEEVE_STEEL
 
 RESULTS = Path(__file__).resolve().parent / "results"
 
@@ -45,15 +45,18 @@ DU_MAX, DU_FIRST = 0.1, 0.025  # largest and first travel increment [mm] (712's 
 HALF_L = 200.0  # modelled flange from the slot's centre each way: 400 mm (group `length`)
 
 
-def steps_for(b: Blind, travel: float) -> Blind:
-    return replace(b, travel=travel, max_inc=DU_MAX / travel, first_inc=DU_FIRST / travel)
+def steps_for(b: Blind, travel: float, du: float = DU_MAX) -> Blind:
+    """Travel and its increments: at most du, the first DU_FIRST [mm]."""
+    return replace(b, travel=travel, max_inc=du / travel, first_inc=DU_FIRST / travel)
 
 
 # The chosen model (R1): 400 mm of flange, the wall modelled and clamped at the channel.
 EDGE = steps_for(Blind(sheet=AL6063_T5, t=1.7, length=HALF_L, n_far=12), TRAVEL)
 MODEL = replace(EDGE, wall_h=WALL_H, wall_t=WALL_T)
 
-LOCKBOLT = replace(MODEL, shape="round", reach=8.4)  # Huck BobTail 1/4 in head, 16.8 mm (published)
+# Huck BobTail 1/4 in head, 16.8 mm (published), to 3 mm in 0.05 mm steps (at 0.1 mm the wall
+# model's run stopped at 0.65 mm; run 712 ran it to 3 mm in 0.05 mm steps).
+LOCKBOLT = steps_for(replace(MODEL, shape="round", reach=8.4), 3.0, 0.05)
 BAR712 = replace(MODEL, shape="bar", arm_w=6.0, reach=8.0, angle=90.0)  # 712's 16 x 6 across
 
 
@@ -87,12 +90,19 @@ SWEEP = {  # R3, on 1.7 mm 6063-T5
 }
 SWEEP_UNRUN = {"bar_l24_across": bar(24.0, True)}  # fails the fit: shown, not run
 BEST = "bar_l22_across"  # R4's best one-part footprint, chosen from the sweep (README)
+# A folded leg: two layers of the sleeve's ~1.2 mm wall (ours, 1/4 in body over its pin), not
+# bonded, bend as one plate 1.2 x sqrt(2) = 1.7 mm thick (equal plastic moment).
+LEG_T = 1.7
+
+
+def deformable(b: Blind) -> Blind:
+    return replace(b, leg_metal=SLEEVE_STEEL, bulb_h=LEG_T)
 
 
 def on(b: Blind, flange: str) -> Blind:
     t, sheet = FLANGES[flange]
-    travel = 5.0 if t < 1.6 else TRAVEL  # the thin flange needs more travel to its peak
-    return steps_for(replace(b, t=t, sheet=sheet), travel)
+    travel = b.travel + (1.0 if t < 1.6 else 0.0)  # the thin flange needs more travel
+    return steps_for(replace(b, t=t, sheet=sheet), travel, b.max_inc * b.travel)
 
 
 def group_cases(group: str) -> dict[str, Blind]:
@@ -127,6 +137,8 @@ def group_cases(group: str) -> dict[str, Blind]:
             out[f"bar_l16_across_{k}"] = on(BAR712, k)
             out[f"{BEST}_{k}"] = on(SWEEP[BEST], k)
         return out
+    if group == "legs":  # the sweep's footprints with legs that bend (sleeve steel)
+        return {f"{k}_legs": deformable(SWEEP[k]) for k in ("bar_l22_across", "bar_l20_across")}
     raise SystemExit(f"unknown group {group}")
 
 
@@ -149,6 +161,22 @@ def fit(b: Blind) -> dict[str, Any]:
         "stands_above_flange_mm": round(stand, 1),
         "fits": ry <= wall_side + 1e-9 and stand <= FREE_ABOVE,
     }
+
+
+def run_case(job: tuple[str, Blind]) -> dict[str, Any]:
+    """A travel run; one that stops short of the peak gate runs again at half the increment
+    (up to twice), and the run that got furthest is kept."""
+    label, b = job
+    best: dict[str, Any] | None = None
+    for k in range(3):
+        bk = replace(b, max_inc=b.max_inc / 2**k)
+        row = run((label, "travel", bk)) | {"du_max_mm": round(bk.max_inc * bk.travel, 4)}
+        if best is None or row["last_u_mm"] > best["last_u_mm"]:
+            best = row
+        if row["solver_complete"] or max(row["curve"]["f_n"], default=0.0) >= 1.2 * 1621.0:
+            break
+    assert best is not None
+    return best
 
 
 def save(group: str, cases: dict[str, Blind], row: dict[str, Any]) -> None:
@@ -187,7 +215,7 @@ def main() -> None:
         todo.sort(key=lambda j: order.index(j[1]))
     t0 = time.monotonic()
     with ProcessPoolExecutor(a.jobs) as ex:
-        futs = {ex.submit(run, (k, "travel", b)): (g, k) for g, k, b in todo}
+        futs = {ex.submit(run_case, (k, b)): (g, k) for g, k, b in todo}
         for fu in as_completed(futs):
             g, k = futs[fu]
             row = fu.result()
