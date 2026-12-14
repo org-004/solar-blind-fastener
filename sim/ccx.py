@@ -50,7 +50,7 @@ def pastix_threads() -> int:
 
 
 def deck_for_solver(deck: str) -> str:
-    """With CCX_PASTIX set, makes every `*STATIC` step name the PaStiX solver (cases stay untouched)."""
+    """With CCX_PASTIX set, makes every `*STATIC` step name the PaStiX solver."""
     if pastix_threads() > 0:
         return deck.replace("*STATIC\n", "*STATIC,SOLVER=PASTIX\n")
     return deck
