@@ -35,7 +35,7 @@ def test_decks_build() -> None:
     ):
         text = blindside.deck(b).deck
         assert "*CONTACT PAIR" in text
-        assert ("TOP,3,3,0." in text) == bool(b.cycle_u)
+        assert text.count("*STEP") == (2 if b.cycle_u else 1)
         assert ("SYM,1,1" in text) != b.full
 
 
