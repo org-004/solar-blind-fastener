@@ -37,5 +37,5 @@ make -s -j"$jobs" ccx_2.22 CC=gcc FC="gfortran -static-libgfortran -static-libgc
 cp ccx_2.22 "$bin"
 { dpkg-query -W -f='${Package} ${Version}\n' gcc gfortran libarpack2-dev libopenblas-dev 2>/dev/null || true
   echo "$(gcc -dumpmachine) $(gcc -dumpfullversion)"; } > "$root/BUILT_WITH"
-rm -rf "$src"
+rm -rf "$src"; cat "$root/BUILT_WITH"
 "$bin" -v 2>&1 | grep "Version 2.22" || true
