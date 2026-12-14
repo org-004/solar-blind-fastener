@@ -82,7 +82,7 @@ STUB
   fail() { echo "install_ccx.sh: $1 failed, last lines of its log:" >&2; tail -n 40 "$src/$2.log" >&2; exit 1; }
   (cd "$px/build" && PYTHONWARNINGS=ignore cmake .. -DCMAKE_INSTALL_PREFIX="$src/pxinst" -DCMAKE_BUILD_TYPE=Release \
     -DPASTIX_WITH_PARSEC=OFF -DPASTIX_WITH_CUDA=OFF -DPASTIX_WITH_MPI=OFF -DPASTIX_ORDERING_SCOTCH=ON \
-    -DBUILD_SHARED_LIBS=OFF -DPASTIX_INT64=OFF -DCMAKE_C_FLAGS="-fopenmp -fcommon -w -I$stubs") >"$src/cmake.log" 2>&1 || fail cmake cmake
+    -DBUILD_SHARED_LIBS=OFF -DPASTIX_INT64=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_C_FLAGS="-fopenmp -fcommon -w -I$stubs") >"$src/cmake.log" 2>&1 || fail cmake cmake
   (cd "$px/build" && PYTHONWARNINGS=ignore make -s -j"$(nproc)" && make -s install) >"$src/pxmake.log" 2>&1 || fail "PaStiX make" pxmake
   gomp=$(gcc -print-file-name=libgomp.a)
   px_flag="-DPASTIX -I$src/pxinst/include -Wno-error=implicit-function-declaration -Wno-error=incompatible-pointer-types"
