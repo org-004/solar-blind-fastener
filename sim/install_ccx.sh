@@ -75,7 +75,10 @@ STUB
   for f in cuda_runtime.h cuda_runtime_api.h cublas_v2.h cuda.h parsec.h parsec/data.h parsec/data_distribution.h \
            parsec/utils/zone_malloc.h parsec/devices/cuda/dev_cuda.h; do echo '#include "cuda_stub.h"' > "$stubs/$f"; done
   gen=$px/cmake_modules/morse_cmake/modules/precision_generator
-  sed -i 's|^add_subdirectory(test)|#&|; s|^add_subdirectory(example)|#&|' "$px/CMakeLists.txt"
+  # Its CMakeLists hard-codes -march=native: a binary built (and cached by CI) on one CPU then dies with SIGILL
+  # (ccx rc -4) on a runner whose CPU lacks those instructions. Dropped, so the cached binary runs on any CPU.
+  sed -i 's|^add_subdirectory(test)|#&|; s|^add_subdirectory(example)|#&|; s| -march=native||' "$px/CMakeLists.txt"
+  ! grep -q -- '-march=native' "$px/CMakeLists.txt" || { echo "install_ccx.sh: -march=native still in PaStiX" >&2; exit 1; }
   sed -i 's|^import imp;|pass|' "$gen/genDependencies.py"
   sed -i "s|^\( *\)replace = replace.replace('\\\\\*','\*');|&\n\1replace = replace.replace('\\\\s\*',' ');|" "$gen/genDependencies.py" "$gen/Conversion.py"
   mkdir "$px/build"
