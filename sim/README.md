@@ -15,7 +15,7 @@ with the command given) unless marked **published** (with source and test condit
 | Sensitivities (R5) | `.venv/bin/python -m sim.cases sens` | 235 s (5 parallel) | 56 MiB a case |
 | Flange 3D, surface-to-surface contact (R4 table): round and slot, 8 / 10 / 13 mm | `.venv/bin/python -m sim.cases d8 --jobs 2`, `... s2s --jobs 2`, `... slot_alt --jobs 3` | 29-45 min a case | 0.5-1.6 GiB a case |
 | Flange 3D, node-to-surface (first runs, kept for the record) | `.venv/bin/python -m sim.cases flange --jobs 3` | 18-20 min a case | 1.3-2.1 GiB a case |
-| 3D against axisymmetric (every edge clamped on a 28 mm square) | `.venv/bin/python -m sim.cases square --jobs 1` | 23 min | 1.4 GiB |
+| 3D against axisymmetric (every edge clamped on a 28 mm square) | `.venv/bin/python -m sim.cases square --jobs 1` (opt-in `CCX_FAST=2`: 1.39x, see "Threads and build flags") | 23 min | 1.4 GiB |
 | One case by hand | `.venv/bin/python -m sim.pullthrough --help`, `.venv/bin/python -m sim.flange --help` | | |
 | Slow test (R3 at 0.7 mm) | `.venv/bin/python -m pytest -m slow sim` | ~65 s | |
 
@@ -41,15 +41,56 @@ ARPACK or OpenBLAS changes only rounding. The plate case's centre deflection pri
 (Debian aarch64 and Ubuntu x86_64 CI, difference 0.0000000 mm); a drift in ARPACK or OpenBLAS shows as a change
 in the 5th digit or later, and the test fails only if the difference to Mindlin leaves 1 % (now -0.26 %).
 
-Threads, tried and **not landed**: a SPOOLES-MT + OpenMP build (`-DUSE_MT=1`, `CCX_NPROC_EQUATION_SOLVER`,
-`OMP_NUM_THREADS`) on the 3D `square` case, 4 threads against 1 (`sim/results/threads.json`):
+### Threads and build flags (runs 701, 718): opt-in `CCX_FAST`, default unchanged
 
-| Threads | Wall | CPU | Peak memory | Peak force | `results/square.json` |
-|---|---|---|---|---|---|
-| 1 | 1578 s | 1365 s | 1443 MiB | 3754.6 N | 3754.6 N |
-| 4 | 3400 s | 6686 s | 1155 MiB | 3434.4 N (-8.5 %) | |
+Opt-in: `sim/install_ccx.sh fast` builds `.tools/ccx-fast` (same sources; SPOOLES at `-O3` instead
+of the stock `-O`, and SPOOLES' multi-threaded factor and solve, `-DUSE_MT=1`, **no OpenMP**).
+`CCX_FAST=2 .venv/bin/python -m sim.cases square` (any 3D case) then runs it with 2 solver threads;
+unset, nothing changes. Measured on the full `square` case, **1.39x faster in wall time (1450 s to
+1044 s), the same peak force (3754.6 N) and travel (2.842 mm) as `results/square.json`**, plate check
+-0.26 % with it set. Measured on a host with load average 8-12 on 8 cores, i.e. ~0 idle cores: the
+2nd thread competed for a core, so on an idle machine the gain should be at least this. Use 2 threads:
+4 was slower than 2 here (below).
 
-The threaded run was slower and stopped earlier (2.36 mm against 2.84 mm), so it is not used.
+All runs one at a time, 1 CPU-thread unless stated, `OMP_NUM_THREADS=1` and `OPENBLAS_NUM_THREADS=1`,
+`nproc` 8, load average in `results/threads.json`. "Short" is `square` cut to 1 mm of travel at the
+same 0.1 mm increments (22 increments, 111 iterations, 2 unconverged attempts, 508 contact springs);
+`python -m sim.probe_threads --travel 1.0 --solver .tools/ccx-fast --nproc 2` reproduces a row.
+
+| Build, solver threads | Short wall | Short CPU | Full wall | Full CPU | Peak memory (full) | Peak force | Travel | vs `square.json` |
+|---|---|---|---|---|---|---|---|---|
+| default (`-O`, SPOOLES serial), 1 | 353 s | 341 s | 1450 s | 1383 s | 1443 MiB | 3754.6 N | 2.842 mm | 0 / 0 |
+| SPOOLES `-O3`, 1 | 299 s (1.18x) | 284 s | 1182 s (1.23x) | 1124 s | 1474 MiB | 3754.6 N | 2.842 mm | 0 / 0 |
+| SPOOLES-MT `-O`, 2 | 304 s (1.16x) | 412 s | not run | | | 2147.7 N* | | |
+| SPOOLES-MT `-O`, 4 | 292 s (1.21x) | 529 s | not run | | | 2147.7 N* | | |
+| **SPOOLES-MT `-O3`, 2 (`CCX_FAST=2`)** | **233 s (1.51x)** | 276 s | **1044 s (1.39x)** | 1286 s | 1109 MiB | 3754.6 N | 2.842 mm | 0 / 0 |
+| SPOOLES-MT `-O3`, 4 | 255 s (1.38x) | 401 s | not run | | | 2147.7 N* | | |
+| run 701: SPOOLES-MT **+ OpenMP**, 4 | | | 3400 s (own host load) | 6686 s | 1155 MiB | 3434.4 N (-8.5 %) | 2.362 mm | -8.5 % / -17 % |
+
+\* Short case: the same 2147.7 N at 1.0 mm in every build (the peak of a 1 mm run is its last point).
+
+The full case stops at 2.84 mm ("solver stopped", `solver_complete: false` in `results/square.json`)
+single-threaded too: it is the case's own convergence limit (13 unconverged attempts, 74 increments,
+462-464 iterations in every build), not something threads cause. Every build without OpenMP follows
+the same increments and stops at the same place; 701's 4-thread run, built with OpenMP, did not, so
+its shorter travel came from OpenMP (assembly changes in the last digits and the contact path
+changes), not from SPOOLES-MT. Its slowness was OpenMP contention on a shared host.
+
+Where the time goes (R1; `gperftools` on the short single-thread default run, 340 s CPU, 34,000
+samples): **85 % in SPOOLES** (84 % factorising, <1 % back-substitution), 10 % assembling the stiffness
+(`mafillsm`: C3D20R elements 7 %, material routine 4 %), the rest contact search, output and set-up.
+Within factorising: the dense update kernels `DVdot33`/`DVaxpy` (no BLAS in SPOOLES) 45 %, sorting
+the sparse matrix 12 %, ordering 6 %. A 3D case is 30,376 equations; **every iteration refactorises
+the matrix at about 3.1 s** (1450 s / 462 iterations in full, 353 s / 111 in short).
+
+Advice for the case models (R4, not applied): wall time is iterations x ~3.1 s, so the levers are
+the number of iterations, not the solve. (1) The step uses 0.1 mm increments (`max_inc` 0.02 of 5 mm) and needs 3-8 iterations each (mean
+6.2 over the full run's 74 increments). (2) The 13 unconverged attempts (cutbacks) used 107 of the
+462 iterations, **23 % of the wall time**: contact chatter and cutbacks, which a contact setting
+that avoids them (penalty, stabilisation) would save, more than any solver flag. (3) Mesh and
+increment size were not varied here (not measured; the cost per iteration depends on the equation
+count, 30,376, and the iterations on the increment). Compute these from `*.sta` (columns:
+increment, attempt, iterations).
 
 ## Choice of tool (R1)
 
@@ -71,8 +112,7 @@ contact and plasticity. What CalculiX lacks: a built-in ductile damage model (fr
 post-processed strain criterion), robust convergence once the sheet slips over the bulb's edge
 (runs often stop there: `solver stopped` in the results; in 3D, node-to-surface contact
 also gave a spurious jump in hole-edge strain at 2.4 mm that surface-to-surface does not, with the
-same forces within 3 %), and threaded solves that hold the
-result (single-threaded here, see "Pinning and threads"; cases run in parallel instead). The setting of the bulb (forming) is
+same forces within 3 %), and threaded solves (opt-in `CCX_FAST`, see "Threads and build flags"; cases still run in parallel instead). The setting of the bulb (forming) is
 within its reach (large strain, self-contact) but **was not modelled** here.
 
 ## Checks
