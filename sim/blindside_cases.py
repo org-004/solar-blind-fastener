@@ -228,9 +228,7 @@ def save(
                 f"({r['limit']}); wall {r['wall_s']:.0f} s; RSS {r['peak_rss_mib']:.0f} MiB"
             )
         else:
-            print(
-                f"{r['case']:26s} forces {r['f_max_n']} set {r['set_mm']}; wall {r['wall_s']:.0f} s"
-            )
+            print(f"{r['case']:26s} forces {r['f_max_n']} set {r['set_mm']}")
 
 
 if __name__ == "__main__":
