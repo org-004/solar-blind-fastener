@@ -1,0 +1,947 @@
+{
+ "run": "725",
+ "host": "8 cores shared, 9898 MiB; Debian 13 aarch64",
+ "head": "fc84139",
+ "note": "PaStiX = default (CCX_THREADS=1, OMP_NUM_THREADS=1). SPOOLES = CCX_SOLVER=spooles. Differences in % of the recorded figure. Recorded wall times came from other hosts and loads.",
+ "rows": [
+  {
+   "class": "tooth",
+   "group": "ball",
+   "case": "ball_load",
+   "command": ".venv/bin/python -m sim.tooth_cases ball",
+   "recorded_at_commit": "6fa89e4",
+   "recorded": {
+    "crack_depth_mm": 0.0050252610000000005,
+    "crack_f_n": 10.709843399999999,
+    "complete": false
+   },
+   "recorded_wall_s": 182,
+   "pastix": {
+    "crack_depth_mm": 0.0050252610000000005,
+    "crack_f_n": 10.709843399999999,
+    "complete": false
+   },
+   "pastix_diff": {
+    "crack_depth_pct": 0.0,
+    "crack_f_pct": 0.0
+   },
+   "pastix_wall_s": 130,
+   "threads": 1,
+   "host_load_1min_at_start": 1.5,
+   "max_abs_diff_pct": 0.0,
+   "over_0.5pct": false
+  },
+  {
+   "class": "blind-side",
+   "group": "baseline",
+   "case": "lockbolt_head_d16.8",
+   "command": ".venv/bin/python -m sim.blindside_cases baseline --kind travel",
+   "recorded_at_commit": "5364ffc",
+   "recorded": {
+    "peak_n": 2418.8,
+    "peak_u_mm": 3.0,
+    "last_u_mm": 3.0,
+    "limit": "end of travel",
+    "solver_complete": true
+   },
+   "recorded_wall_s": 3072,
+   "pastix": {
+    "peak_n": 2418.8,
+    "peak_u_mm": 3.0,
+    "last_u_mm": 3.0,
+    "limit": "end of travel",
+    "solver_complete": true
+   },
+   "pastix_diff": {
+    "peak_n_pct": 0.0,
+    "peak_u_pct": 0.0
+   },
+   "pastix_wall_s": 831,
+   "threads": 1,
+   "host_load_1min_at_start": 2.0,
+   "max_abs_diff_pct": 0.0,
+   "over_0.5pct": false
+  },
+  {
+   "class": "3D s2s flange",
+   "group": "d8",
+   "case": "slot10x7_d8_pen2e5_s2s",
+   "command": ".venv/bin/python -m sim.cases d8",
+   "recorded_at_commit": "6bafe07",
+   "recorded": {
+    "peak_n": 929.2,
+    "peak_u_mm": 1.621,
+    "last_u_mm": 2.237,
+    "limit": "fracture onset",
+    "solver_complete": false
+   },
+   "recorded_wall_s": 1736,
+   "pastix": {
+    "peak_n": 929.2,
+    "peak_u_mm": 1.621,
+    "last_u_mm": 2.237,
+    "limit": "fracture onset",
+    "solver_complete": false
+   },
+   "pastix_diff": {
+    "peak_n_pct": 0.0,
+    "peak_u_pct": 0.0
+   },
+   "pastix_wall_s": 1042,
+   "threads": 1,
+   "host_load_1min_at_start": 2.0,
+   "max_abs_diff_pct": 0.0,
+   "over_0.5pct": false
+  },
+  {
+   "class": "blind-side",
+   "group": "families",
+   "case": "round_d13.2",
+   "command": ".venv/bin/python -m sim.blindside_cases families --kind travel",
+   "recorded_at_commit": "d597675",
+   "recorded": {
+    "peak_n": 2465.8,
+    "peak_u_mm": 4.963,
+    "last_u_mm": 5.0,
+    "limit": "force maximum",
+    "solver_complete": true
+   },
+   "recorded_wall_s": 4707,
+   "pastix": {
+    "peak_n": 2465.8,
+    "peak_u_mm": 4.963,
+    "last_u_mm": 5.0,
+    "limit": "force maximum",
+    "solver_complete": true
+   },
+   "pastix_diff": {
+    "peak_n_pct": 0.0,
+    "peak_u_pct": 0.0
+   },
+   "pastix_wall_s": 1288,
+   "threads": 1,
+   "host_load_1min_at_start": 2.0,
+   "max_abs_diff_pct": 0.0,
+   "over_0.5pct": false
+  },
+  {
+   "class": "3D node-to-surface flange",
+   "group": "flange",
+   "case": "flange_slot10x7_d10",
+   "command": ".venv/bin/python -m sim.cases flange",
+   "recorded_at_commit": "8a67a92",
+   "recorded": {
+    "peak_n": 976.3,
+    "peak_u_mm": 0.96,
+    "last_u_mm": 0.96,
+    "limit": "solver stopped",
+    "solver_complete": false
+   },
+   "recorded_wall_s": 1109,
+   "pastix": {
+    "peak_n": 976.3,
+    "peak_u_mm": 0.96,
+    "last_u_mm": 0.96,
+    "limit": "solver stopped",
+    "solver_complete": false
+   },
+   "pastix_diff": {
+    "peak_n_pct": 0.0,
+    "peak_u_pct": 0.0
+   },
+   "pastix_wall_s": 410,
+   "threads": 1,
+   "host_load_1min_at_start": 2.0,
+   "max_abs_diff_pct": 0.0,
+   "over_0.5pct": false
+  },
+  {
+   "class": "axisymmetric",
+   "group": "r3",
+   "case": "eta_t0.5_d10.0",
+   "command": ".venv/bin/python -m sim.cases r3",
+   "recorded_at_commit": "6e80503",
+   "recorded": {
+    "peak_n": 683.3,
+    "peak_u_mm": 3.976,
+    "last_u_mm": 5.747,
+    "limit": "force maximum before fracture onset",
+    "solver_complete": false
+   },
+   "recorded_wall_s": 173,
+   "pastix": {
+    "peak_n": 696.0,
+    "peak_u_mm": 3.982,
+    "last_u_mm": 5.747,
+    "limit": "force maximum before fracture onset",
+    "solver_complete": false
+   },
+   "pastix_diff": {
+    "peak_n_pct": 1.859,
+    "peak_u_pct": 0.151
+   },
+   "pastix_wall_s": 130,
+   "threads": 1,
+   "host_load_1min_at_start": 6.4,
+   "spooles": {
+    "peak_n": 683.3,
+    "peak_u_mm": 3.976,
+    "last_u_mm": 5.747,
+    "limit": "force maximum before fracture onset",
+    "solver_complete": false
+   },
+   "spooles_diff": {
+    "peak_n_pct": 0.0,
+    "peak_u_pct": 0.0
+   },
+   "spooles_wall_s": 153,
+   "max_abs_diff_pct": 1.859,
+   "over_0.5pct": true,
+   "verdict": "solver"
+  },
+  {
+   "class": "axisymmetric",
+   "group": "r3",
+   "case": "eta_t0.7_d8.0",
+   "command": ".venv/bin/python -m sim.cases r3",
+   "recorded_at_commit": "6e80503",
+   "recorded": {
+    "peak_n": 657.6,
+    "peak_u_mm": 3.323,
+    "last_u_mm": 3.378,
+    "limit": "force maximum",
+    "solver_complete": false
+   },
+   "recorded_wall_s": 64,
+   "pastix": {
+    "peak_n": 647.5,
+    "peak_u_mm": 3.325,
+    "last_u_mm": 3.379,
+    "limit": "force maximum",
+    "solver_complete": false
+   },
+   "pastix_diff": {
+    "peak_n_pct": -1.536,
+    "peak_u_pct": 0.06
+   },
+   "pastix_wall_s": 56,
+   "threads": 1,
+   "host_load_1min_at_start": 6.1,
+   "spooles": {
+    "peak_n": 657.6,
+    "peak_u_mm": 3.323,
+    "last_u_mm": 3.378,
+    "limit": "force maximum",
+    "solver_complete": false
+   },
+   "spooles_diff": {
+    "peak_n_pct": 0.0,
+    "peak_u_pct": 0.0
+   },
+   "spooles_wall_s": 55,
+   "max_abs_diff_pct": 1.536,
+   "over_0.5pct": true,
+   "verdict": "solver"
+  },
+  {
+   "class": "axisymmetric",
+   "group": "r3",
+   "case": "eta_t0.9_d10.0",
+   "command": ".venv/bin/python -m sim.cases r3",
+   "recorded_at_commit": "6e80503",
+   "recorded": {
+    "peak_n": 1327.8,
+    "peak_u_mm": 3.954,
+    "last_u_mm": 4.577,
+    "limit": "force maximum before fracture onset",
+    "solver_complete": false
+   },
+   "recorded_wall_s": 73,
+   "pastix": {
+    "peak_n": 1335.2,
+    "peak_u_mm": 3.948,
+    "last_u_mm": 4.785,
+    "limit": "force maximum before fracture onset",
+    "solver_complete": false
+   },
+   "pastix_diff": {
+    "peak_n_pct": 0.557,
+    "peak_u_pct": -0.152
+   },
+   "pastix_wall_s": 60,
+   "threads": 1,
+   "host_load_1min_at_start": 5.3,
+   "spooles": {
+    "peak_n": 1327.8,
+    "peak_u_mm": 3.953,
+    "last_u_mm": 4.577,
+    "limit": "force maximum before fracture onset",
+    "solver_complete": false
+   },
+   "spooles_diff": {
+    "peak_n_pct": 0.0,
+    "peak_u_pct": -0.025
+   },
+   "spooles_wall_s": 62,
+   "max_abs_diff_pct": 0.557,
+   "over_0.5pct": true,
+   "verdict": "solver"
+  },
+  {
+   "class": "axisymmetric",
+   "group": "r3",
+   "case": "eta_t1.0_d10.0",
+   "command": ".venv/bin/python -m sim.cases r3",
+   "recorded_at_commit": "6e80503",
+   "recorded": {
+    "peak_n": 1515.5,
+    "peak_u_mm": 3.893,
+    "last_u_mm": 4.716,
+    "limit": "force maximum before fracture onset",
+    "solver_complete": false
+   },
+   "recorded_wall_s": 66,
+   "pastix": {
+    "peak_n": 1511.4,
+    "peak_u_mm": 3.895,
+    "last_u_mm": 4.713,
+    "limit": "force maximum before fracture onset",
+    "solver_complete": false
+   },
+   "pastix_diff": {
+    "peak_n_pct": -0.271,
+    "peak_u_pct": 0.051
+   },
+   "pastix_wall_s": 57,
+   "threads": 1,
+   "host_load_1min_at_start": 6.2,
+   "spooles": {
+    "peak_n": 1515.5,
+    "peak_u_mm": 3.893,
+    "last_u_mm": 4.716,
+    "limit": "force maximum before fracture onset",
+    "solver_complete": false
+   },
+   "spooles_diff": {
+    "peak_n_pct": 0.0,
+    "peak_u_pct": 0.0
+   },
+   "spooles_wall_s": 65,
+   "max_abs_diff_pct": 0.271,
+   "over_0.5pct": false
+  },
+  {
+   "class": "axisymmetric",
+   "group": "r3",
+   "case": "eta_t1.0_d8.0",
+   "command": ".venv/bin/python -m sim.cases r3",
+   "recorded_at_commit": "6e80503",
+   "recorded": {
+    "peak_n": 1026.3,
+    "peak_u_mm": 3.366,
+    "last_u_mm": 3.607,
+    "limit": "force maximum",
+    "solver_complete": false
+   },
+   "recorded_wall_s": 57,
+   "pastix": {
+    "peak_n": 1039.9,
+    "peak_u_mm": 3.501,
+    "last_u_mm": 3.606,
+    "limit": "force maximum",
+    "solver_complete": false
+   },
+   "pastix_diff": {
+    "peak_n_pct": 1.325,
+    "peak_u_pct": 4.011
+   },
+   "pastix_wall_s": 44,
+   "threads": 1,
+   "host_load_1min_at_start": 6.2,
+   "spooles": {
+    "peak_n": 1026.3,
+    "peak_u_mm": 3.366,
+    "last_u_mm": 3.607,
+    "limit": "force maximum",
+    "solver_complete": false
+   },
+   "spooles_diff": {
+    "peak_n_pct": 0.0,
+    "peak_u_pct": 0.0
+   },
+   "spooles_wall_s": 49,
+   "max_abs_diff_pct": 4.011,
+   "over_0.5pct": true,
+   "verdict": "solver"
+  },
+  {
+   "class": "axisymmetric",
+   "group": "r4",
+   "case": "round_d10",
+   "command": ".venv/bin/python -m sim.cases r4",
+   "recorded_at_commit": "6e80503",
+   "recorded": {
+    "peak_n": 3985.9,
+    "peak_u_mm": 3.259,
+    "last_u_mm": 4.47,
+    "limit": "fracture onset",
+    "solver_complete": false
+   },
+   "recorded_wall_s": 72,
+   "pastix": {
+    "peak_n": 3972.8,
+    "peak_u_mm": 3.259,
+    "last_u_mm": 4.733,
+    "limit": "fracture onset",
+    "solver_complete": false
+   },
+   "pastix_diff": {
+    "peak_n_pct": -0.329,
+    "peak_u_pct": 0.0
+   },
+   "pastix_wall_s": 67,
+   "threads": 1,
+   "host_load_1min_at_start": 2.0,
+   "spooles": {
+    "peak_n": 3985.9,
+    "peak_u_mm": 3.259,
+    "last_u_mm": 4.47,
+    "limit": "fracture onset",
+    "solver_complete": false
+   },
+   "spooles_diff": {
+    "peak_n_pct": 0.0,
+    "peak_u_pct": 0.0
+   },
+   "spooles_wall_s": 68,
+   "max_abs_diff_pct": 0.329,
+   "over_0.5pct": false
+  },
+  {
+   "class": "axisymmetric",
+   "group": "r4",
+   "case": "round_d11",
+   "command": ".venv/bin/python -m sim.cases r4",
+   "recorded_at_commit": "6e80503",
+   "recorded": {
+    "peak_n": 4612.0,
+    "peak_u_mm": 3.22,
+    "last_u_mm": 4.875,
+    "limit": "fracture onset",
+    "solver_complete": false
+   },
+   "recorded_wall_s": 74,
+   "pastix": {
+    "peak_n": 4612.0,
+    "peak_u_mm": 3.22,
+    "last_u_mm": 5.123,
+    "limit": "fracture onset",
+    "solver_complete": false
+   },
+   "pastix_diff": {
+    "peak_n_pct": 0.0,
+    "peak_u_pct": 0.0
+   },
+   "pastix_wall_s": 70,
+   "threads": 1,
+   "host_load_1min_at_start": 6.3,
+   "spooles": {
+    "peak_n": 4612.0,
+    "peak_u_mm": 3.22,
+    "last_u_mm": 4.875,
+    "limit": "fracture onset",
+    "solver_complete": false
+   },
+   "spooles_diff": {
+    "peak_n_pct": 0.0,
+    "peak_u_pct": 0.0
+   },
+   "spooles_wall_s": 68,
+   "max_abs_diff_pct": 0.0,
+   "over_0.5pct": false
+  },
+  {
+   "class": "axisymmetric",
+   "group": "r4",
+   "case": "round_d13_head",
+   "command": ".venv/bin/python -m sim.cases r4",
+   "recorded_at_commit": "6e80503",
+   "recorded": {
+    "peak_n": 6005.0,
+    "peak_u_mm": 3.193,
+    "last_u_mm": 3.369,
+    "limit": "fracture onset",
+    "solver_complete": false
+   },
+   "recorded_wall_s": 31,
+   "pastix": {
+    "peak_n": 6005.0,
+    "peak_u_mm": 3.193,
+    "last_u_mm": 3.369,
+    "limit": "fracture onset",
+    "solver_complete": false
+   },
+   "pastix_diff": {
+    "peak_n_pct": 0.0,
+    "peak_u_pct": 0.0
+   },
+   "pastix_wall_s": 24,
+   "threads": 1,
+   "host_load_1min_at_start": 4.8,
+   "spooles": {
+    "peak_n": 6005.0,
+    "peak_u_mm": 3.193,
+    "last_u_mm": 3.369,
+    "limit": "fracture onset",
+    "solver_complete": false
+   },
+   "spooles_diff": {
+    "peak_n_pct": 0.0,
+    "peak_u_pct": 0.0
+   },
+   "spooles_wall_s": 26,
+   "max_abs_diff_pct": 0.0,
+   "over_0.5pct": false
+  },
+  {
+   "class": "axisymmetric",
+   "group": "r4",
+   "case": "round_d8_eta_effective",
+   "command": ".venv/bin/python -m sim.cases r4",
+   "recorded_at_commit": "6e80503",
+   "recorded": {
+    "peak_n": 2797.9,
+    "peak_u_mm": 2.726,
+    "last_u_mm": 2.901,
+    "limit": "force maximum",
+    "solver_complete": false
+   },
+   "recorded_wall_s": 40,
+   "pastix": {
+    "peak_n": 2796.9,
+    "peak_u_mm": 2.706,
+    "last_u_mm": 2.901,
+    "limit": "force maximum",
+    "solver_complete": false
+   },
+   "pastix_diff": {
+    "peak_n_pct": -0.036,
+    "peak_u_pct": -0.734
+   },
+   "pastix_wall_s": 31,
+   "threads": 1,
+   "host_load_1min_at_start": 5.2,
+   "spooles": {
+    "peak_n": 2797.9,
+    "peak_u_mm": 2.726,
+    "last_u_mm": 2.901,
+    "limit": "force maximum",
+    "solver_complete": false
+   },
+   "spooles_diff": {
+    "peak_n_pct": 0.0,
+    "peak_u_pct": 0.0
+   },
+   "spooles_wall_s": 35,
+   "max_abs_diff_pct": 0.734,
+   "over_0.5pct": true,
+   "verdict": "solver"
+  },
+  {
+   "class": "axisymmetric",
+   "group": "r4",
+   "case": "round_d9",
+   "command": ".venv/bin/python -m sim.cases r4",
+   "recorded_at_commit": "6e80503",
+   "recorded": {
+    "peak_n": 3438.7,
+    "peak_u_mm": 3.32,
+    "last_u_mm": 3.781,
+    "limit": "fracture onset",
+    "solver_complete": false
+   },
+   "recorded_wall_s": 56,
+   "pastix": {
+    "peak_n": 3435.8,
+    "peak_u_mm": 3.123,
+    "last_u_mm": 3.977,
+    "limit": "force maximum before fracture onset",
+    "solver_complete": false
+   },
+   "pastix_diff": {
+    "peak_n_pct": -0.084,
+    "peak_u_pct": -5.934
+   },
+   "pastix_wall_s": 56,
+   "threads": 1,
+   "host_load_1min_at_start": 5.6,
+   "spooles": {
+    "peak_n": 3438.7,
+    "peak_u_mm": 3.32,
+    "last_u_mm": 3.781,
+    "limit": "fracture onset",
+    "solver_complete": false
+   },
+   "spooles_diff": {
+    "peak_n_pct": 0.0,
+    "peak_u_pct": 0.0
+   },
+   "spooles_wall_s": 53,
+   "max_abs_diff_pct": 5.934,
+   "over_0.5pct": true,
+   "verdict": "solver"
+  },
+  {
+   "class": "axisymmetric",
+   "group": "sens",
+   "case": "eps_f0.20",
+   "command": ".venv/bin/python -m sim.cases sens",
+   "recorded_at_commit": "6e80503",
+   "recorded": {
+    "peak_n": 3501.6,
+    "peak_u_mm": 2.407,
+    "last_u_mm": 4.47,
+    "limit": "fracture onset",
+    "solver_complete": false
+   },
+   "recorded_wall_s": 78,
+   "pastix": {
+    "peak_n": 3501.5,
+    "peak_u_mm": 2.407,
+    "last_u_mm": 4.733,
+    "limit": "fracture onset",
+    "solver_complete": false
+   },
+   "pastix_diff": {
+    "peak_n_pct": -0.003,
+    "peak_u_pct": 0.0
+   },
+   "pastix_wall_s": 71,
+   "threads": 1,
+   "host_load_1min_at_start": 5.1,
+   "max_abs_diff_pct": 0.003,
+   "over_0.5pct": false
+  },
+  {
+   "class": "axisymmetric",
+   "group": "sens",
+   "case": "mesh_fine",
+   "command": ".venv/bin/python -m sim.cases sens",
+   "recorded_at_commit": "6e80503",
+   "recorded": {
+    "peak_n": 3971.6,
+    "peak_u_mm": 3.264,
+    "last_u_mm": 4.591,
+    "limit": "fracture onset",
+    "solver_complete": false
+   },
+   "recorded_wall_s": 130,
+   "pastix": {
+    "peak_n": 3971.5,
+    "peak_u_mm": 3.264,
+    "last_u_mm": 4.591,
+    "limit": "fracture onset",
+    "solver_complete": false
+   },
+   "pastix_diff": {
+    "peak_n_pct": -0.003,
+    "peak_u_pct": 0.0
+   },
+   "pastix_wall_s": 117,
+   "threads": 1,
+   "host_load_1min_at_start": 5.7,
+   "max_abs_diff_pct": 0.003,
+   "over_0.5pct": false
+  },
+  {
+   "class": "axisymmetric",
+   "group": "sens",
+   "case": "mu0.1",
+   "command": ".venv/bin/python -m sim.cases sens",
+   "recorded_at_commit": "6e80503",
+   "recorded": {
+    "peak_n": 3868.9,
+    "peak_u_mm": 3.18,
+    "last_u_mm": 5.039,
+    "limit": "force maximum before fracture onset",
+    "solver_complete": false
+   },
+   "recorded_wall_s": 106,
+   "pastix": {
+    "peak_n": 3868.9,
+    "peak_u_mm": 3.18,
+    "last_u_mm": 4.821,
+    "limit": "force maximum before fracture onset",
+    "solver_complete": false
+   },
+   "pastix_diff": {
+    "peak_n_pct": 0.0,
+    "peak_u_pct": 0.0
+   },
+   "pastix_wall_s": 71,
+   "threads": 1,
+   "host_load_1min_at_start": 5.2,
+   "spooles": {
+    "peak_n": 3868.9,
+    "peak_u_mm": 3.18,
+    "last_u_mm": 5.039,
+    "limit": "force maximum before fracture onset",
+    "solver_complete": false
+   },
+   "spooles_diff": {
+    "peak_n_pct": 0.0,
+    "peak_u_pct": 0.0
+   },
+   "spooles_wall_s": 91,
+   "max_abs_diff_pct": 0.0,
+   "over_0.5pct": false
+  },
+  {
+   "class": "3D s2s flange",
+   "group": "slot_alt",
+   "case": "slot10x7_d10_pen2e5_s2s",
+   "command": ".venv/bin/python -m sim.cases slot_alt",
+   "recorded_at_commit": "8a67a92",
+   "recorded": {
+    "peak_n": 1634.7,
+    "peak_u_mm": 3.588,
+    "last_u_mm": 3.688,
+    "limit": "solver stopped",
+    "solver_complete": false
+   },
+   "recorded_wall_s": 2212,
+   "pastix": {
+    "peak_n": 1634.7,
+    "peak_u_mm": 3.588,
+    "last_u_mm": 3.688,
+    "limit": "solver stopped",
+    "solver_complete": false
+   },
+   "pastix_diff": {
+    "peak_n_pct": 0.0,
+    "peak_u_pct": 0.0
+   },
+   "pastix_wall_s": 936,
+   "threads": 1,
+   "host_load_1min_at_start": 2.0,
+   "max_abs_diff_pct": 0.0,
+   "over_0.5pct": false
+  },
+  {
+   "class": "tooth",
+   "group": "teeth",
+   "case": "pyramid_carbon_ox10",
+   "command": ".venv/bin/python -m sim.tooth_cases teeth",
+   "recorded_at_commit": "6fa89e4",
+   "recorded": {
+    "crack_depth_mm": 0.003981325,
+    "crack_f_n": 0.37047546,
+    "complete": true
+   },
+   "recorded_wall_s": 408,
+   "pastix": {
+    "crack_depth_mm": 0.003981325,
+    "crack_f_n": 0.37047546,
+    "complete": true
+   },
+   "pastix_diff": {
+    "crack_depth_pct": 0.0,
+    "crack_f_pct": 0.0
+   },
+   "pastix_wall_s": 326,
+   "threads": 1,
+   "host_load_1min_at_start": 2.0,
+   "max_abs_diff_pct": 0.0,
+   "over_0.5pct": false
+  },
+  {
+   "class": "tooth",
+   "group": "teeth",
+   "case": "pyramid_carbon_ox25",
+   "command": ".venv/bin/python -m sim.tooth_cases teeth",
+   "recorded_at_commit": "6fa89e4",
+   "recorded": {
+    "crack_depth_mm": 0.005536092,
+    "crack_f_n": 0.92766888,
+    "complete": true
+   },
+   "recorded_wall_s": 425,
+   "pastix": {
+    "crack_depth_mm": 0.005536092,
+    "crack_f_n": 0.92766888,
+    "complete": true
+   },
+   "pastix_diff": {
+    "crack_depth_pct": 0.0,
+    "crack_f_pct": 0.0
+   },
+   "pastix_wall_s": 330,
+   "threads": 1,
+   "host_load_1min_at_start": 2.2,
+   "max_abs_diff_pct": 0.0,
+   "over_0.5pct": false
+  },
+  {
+   "class": "tooth",
+   "group": "teeth",
+   "case": "pyramid_stainless_ox10",
+   "command": ".venv/bin/python -m sim.tooth_cases teeth",
+   "recorded_at_commit": "6fa89e4",
+   "recorded": {
+    "crack_depth_mm": 0.003997753000000001,
+    "crack_f_n": 0.33954678,
+    "complete": true
+   },
+   "recorded_wall_s": 447,
+   "pastix": {
+    "crack_depth_mm": 0.003997753000000001,
+    "crack_f_n": 0.33954678,
+    "complete": true
+   },
+   "pastix_diff": {
+    "crack_depth_pct": 0.0,
+    "crack_f_pct": 0.0
+   },
+   "pastix_wall_s": 346,
+   "threads": 1,
+   "host_load_1min_at_start": 5.3,
+   "max_abs_diff_pct": 0.0,
+   "over_0.5pct": false
+  },
+  {
+   "class": "tooth",
+   "group": "teeth",
+   "case": "pyramid_stainless_ox25",
+   "command": ".venv/bin/python -m sim.tooth_cases teeth",
+   "recorded_at_commit": "6fa89e4",
+   "recorded": {
+    "crack_depth_mm": 0.0055015590000000005,
+    "crack_f_n": 0.8543658599999999,
+    "complete": true
+   },
+   "recorded_wall_s": 432,
+   "pastix": {
+    "crack_depth_mm": 0.0055015590000000005,
+    "crack_f_n": 0.8543658599999999,
+    "complete": true
+   },
+   "pastix_diff": {
+    "crack_depth_pct": 0.0,
+    "crack_f_pct": 0.0
+   },
+   "pastix_wall_s": 335,
+   "threads": 1,
+   "host_load_1min_at_start": 5.9,
+   "max_abs_diff_pct": 0.0,
+   "over_0.5pct": false
+  },
+  {
+   "class": "tooth",
+   "group": "teeth",
+   "case": "ridge90_carbon_ox10",
+   "command": ".venv/bin/python -m sim.tooth_cases teeth",
+   "recorded_at_commit": "6fa89e4",
+   "recorded": {
+    "crack_depth_mm": 0.001393129,
+    "crack_f_n": 4.345874,
+    "complete": true
+   },
+   "recorded_wall_s": 339,
+   "pastix": {
+    "crack_depth_mm": 0.001393129,
+    "crack_f_n": 4.345874,
+    "complete": true
+   },
+   "pastix_diff": {
+    "crack_depth_pct": 0.0,
+    "crack_f_pct": 0.0
+   },
+   "pastix_wall_s": 270,
+   "threads": 1,
+   "host_load_1min_at_start": 2.0,
+   "max_abs_diff_pct": 0.0,
+   "over_0.5pct": false
+  },
+  {
+   "class": "tooth",
+   "group": "teeth",
+   "case": "ridge90_carbon_ox25",
+   "command": ".venv/bin/python -m sim.tooth_cases teeth",
+   "recorded_at_commit": "6fa89e4",
+   "recorded": {
+    "crack_depth_mm": 0.0019129059999999998,
+    "crack_f_n": 6.356854,
+    "complete": false
+   },
+   "recorded_wall_s": 405,
+   "pastix": {
+    "crack_depth_mm": 0.0019129059999999998,
+    "crack_f_n": 6.356854,
+    "complete": false
+   },
+   "pastix_diff": {
+    "crack_depth_pct": 0.0,
+    "crack_f_pct": 0.0
+   },
+   "pastix_wall_s": 314,
+   "threads": 1,
+   "host_load_1min_at_start": 2.1,
+   "max_abs_diff_pct": 0.0,
+   "over_0.5pct": false
+  },
+  {
+   "class": "tooth",
+   "group": "teeth",
+   "case": "ridge90_stainless_ox10",
+   "command": ".venv/bin/python -m sim.tooth_cases teeth",
+   "recorded_at_commit": "6fa89e4",
+   "recorded": {
+    "crack_depth_mm": 0.0012317939999999998,
+    "crack_f_n": 3.989638,
+    "complete": true
+   },
+   "recorded_wall_s": 390,
+   "pastix": {
+    "crack_depth_mm": 0.0012317939999999998,
+    "crack_f_n": 3.989638,
+    "complete": true
+   },
+   "pastix_diff": {
+    "crack_depth_pct": 0.0,
+    "crack_f_pct": 0.0
+   },
+   "pastix_wall_s": 306,
+   "threads": 1,
+   "host_load_1min_at_start": 4.8,
+   "max_abs_diff_pct": 0.0,
+   "over_0.5pct": false
+  },
+  {
+   "class": "tooth",
+   "group": "teeth",
+   "case": "ridge90_stainless_ox25",
+   "command": ".venv/bin/python -m sim.tooth_cases teeth",
+   "recorded_at_commit": "6fa89e4",
+   "recorded": {
+    "crack_depth_mm": 0.002074007,
+    "crack_f_n": 6.932266,
+    "complete": true
+   },
+   "recorded_wall_s": 347,
+   "pastix": {
+    "crack_depth_mm": 0.002074007,
+    "crack_f_n": 6.932266,
+    "complete": true
+   },
+   "pastix_diff": {
+    "crack_depth_pct": 0.0,
+    "crack_f_pct": 0.0
+   },
+   "pastix_wall_s": 271,
+   "threads": 1,
+   "host_load_1min_at_start": 4.3,
+   "max_abs_diff_pct": 0.0,
+   "over_0.5pct": false
+  }
+ ]
+}

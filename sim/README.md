@@ -615,3 +615,35 @@ beyond the slot's edge; "span" its largest extent.
   not found in one search (McMaster lists tri-fold rivets without the formed span); the spans
   here are the envelope's 16 mm blind side and twice the body.
 - R6 (wall time) is not done here; run 718 has since added `CCX_FAST=2` (above).
+
+## PaStiX default against the recorded results (run 725)
+
+Each case was re-run at `fc84139` with the default (PaStiX, 1 thread, `OMP_NUM_THREADS=1`; 6 jobs side by side on the
+8-core, 9.9 GiB host, load average 2-6) and compared with `sim/results/<group>.json`. Every axisymmetric case that
+differed by more than 0.5 % was run again with `CCX_SOLVER=spooles` on the same commit and host. Full rows:
+`sim/results/pastix_recheck.json`. `pytest -m slow sim` passes with the default (3 passed, 168 s under that load).
+
+| Class | Case (command) | Recorded | PaStiX | SPOOLES now | PaStiX vs record | Wall, record -> PaStiX |
+|---|---|---|---|---|---|---|
+| 3D s2s flange | `d8` slot10x7_d8 | 929.2 N at 1.621 mm | same | not needed | 0.00 % | 1736 -> 1042 s |
+| 3D s2s flange | `slot_alt` slot10x7_d10_s2s | 1634.7 N at 3.588 mm | same | not needed | 0.00 % | 2212 -> 936 s |
+| 3D node-to-surface | `flange` slot10x7_d10 | 976.3 N at 0.960 mm | same | not needed | 0.00 % | 1109 -> 410 s |
+| Blind-side | `blindside_cases baseline --kind travel` lockbolt d16.8 | 2418.8 N at 3.000 mm | same | not needed | 0.00 % | 3072 -> 831 s |
+| Blind-side | `families` round_d13.2 | 2465.8 N at 4.963 mm | same | not needed | 0.00 % | 4707 -> 1288 s |
+| Tooth | `tooth_cases teeth` (8 cases) | crack-through 1.2-5.5 um at 0.34-6.93 N | same | not needed | 0.00 % | 339-447 -> 270-346 s |
+| Tooth | `tooth_cases ball` | crack-through 5.03 um at 10.71 N | same | not needed | 0.00 % | 182 -> 130 s |
+| Axisymmetric | `r4` round_d10 | 3985.9 N at 3.259 mm | 3972.8 N, 3.259 mm | = record | -0.33 % / 0.00 % | 72 -> 67 s |
+| Axisymmetric | `r4` round_d9 | 3438.7 N at 3.320 mm | 3435.8 N, 3.123 mm | = record | -0.08 % / **-5.93 %** | 56 -> 56 s |
+| Axisymmetric | `r3` eta_t0.5_d10 | 683.3 N | 696.0 N | = record | **+1.86 %** | 173 -> 130 s |
+| Axisymmetric | `r3` eta_t0.7_d8 | 657.6 N | 647.5 N | = record | **-1.54 %** | 64 -> 56 s |
+| Axisymmetric | `r3` eta_t1.0_d8 | 1026.3 N at 3.366 mm | 1039.9 N, 3.501 mm | = record | **+1.33 % / +4.01 %** | 57 -> 44 s |
+| Axisymmetric | `r3` eta_t0.9_d10 | 1327.8 N | 1335.2 N | = record | **+0.56 %** | 73 -> 60 s |
+
+Not tabled (all within 0.5 % and in the JSON): `r3` eta_t1.0_d10 -0.27 %, `r4` d8/d11/d13_head, `sens` mu0.1, eps_f0.20, mesh_fine.
+
+Reading: on the 3D classes, the blind-side shapes and the tooth, PaStiX gives the recorded figures to every printed digit
+and is 1.2-3.7x faster. On the axisymmetric class PaStiX differs from the record by up to 1.9 % in peak force and
+5.9 % in travel at peak (in the 2D force plateau a different rounding moves the maximum along a flat curve; one case,
+round_d9, changes its limit label from fracture onset to force maximum). SPOOLES on the same commit and host
+reproduces every recorded axisymmetric figure, so the difference is the **solver**, not code drift. Use
+`CCX_SOLVER=spooles` to compare an axisymmetric figure with the record at better than 0.5 %.
