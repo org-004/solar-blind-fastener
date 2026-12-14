@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 
 import pytest
 
@@ -45,3 +46,27 @@ def test_coarse_round_bulb_carries_load() -> None:
     o = blindside.solve(b)
     assert o.u_mm[-1] == pytest.approx(0.4)
     assert 300 < o.f_n[-1] < 3000
+
+
+def test_wall_model_decks() -> None:
+    """Run 721: the frame wall on the flange's outer strip, clamped or pinned at its top."""
+    base = Blind(shape="round", reach=8.4, length=60.0, n_far=4)
+    rigid = blindside.deck(base)
+    for top in ("clamped", "pinned"):
+        b = Blind(shape="round", reach=8.4, length=60.0, n_far=4, wall_h=23.0, wall_top=top)
+        bt = blindside.deck(b)
+        zs = [z for _, _, z in bt.mesh.nodes]
+        assert max(zs) == pytest.approx(1.7 + 23.0)
+        assert len(bt.mesh.elems) > len(rigid.mesh.elems)
+        held = blindside.wall_nodes(b, bt.mesh)
+        assert all(bt.mesh.nodes[i - 1][2] == pytest.approx(24.7) for i in held)
+        ys = {round(bt.mesh.nodes[i - 1][1], 6) for i in held}
+        assert len(ys) == (1 if top == "pinned" else 5)
+
+
+def test_reach_across_and_extent() -> None:
+    c = Blind(shape="legs", n_legs=4, arm_w=4.5, angle=0.0, reach=12.0, reach_y=11.0)
+    rx, ry = c.extent()
+    assert rx == pytest.approx(12.0, abs=0.01)
+    assert ry == pytest.approx(11.0, abs=0.01)
+    blindside.deck(replace(c, length=60.0, n_far=4))  # a footprint longer than the square

@@ -66,8 +66,18 @@ class Blind:
     contact: str = "SURFACE TO SURFACE"
     cycle_u: tuple[float, ...] = ()  # travels to unload from [mm]
     unload_by: float = 1.2  # each unloading goes back this far (contact is lost well before) [mm]
+    first_inc: float = 0.0  # first increment of a travel run, of the travel (0: max_inc / 2)
     cycle_du: float = 0.1  # largest travel increment of a loading [mm]
     hold: float = 30.0  # force taken as contact lost on the way back [N]
+    # The frame wall (run 721). wall_h 0: the flange is clamped along y = -width/2 (run 712).
+    # wall_h > 0: a wall wall_t thick stands on the flange's outer wall_t, up to wall_h above the
+    # flange's top face, where it is clamped (`wall_top` "clamped") or held on its mid-line only
+    # ("pinned": free to rotate).
+    wall_h: float = 0.0
+    wall_t: float = 1.7
+    wall_top: str = "clamped"
+    reach_y: float = 0.0  # legs or bar across the frame (+-y) reach this far (0: `reach`) [mm]
+    n_far: int = 8  # sheet divisions along x beyond the O-grid, each side
 
     @property
     def full(self) -> bool:
@@ -86,11 +96,20 @@ class Blind:
             c, s = math.cos(a), abs(math.sin(a))
             if c <= 1e-12:
                 continue
-            r = max(r, min(self.reach / c, self.arm_w / 2 / s if s > 1e-12 else math.inf))
+            across = abs(math.sin(math.radians(self.angle + d))) > 0.999
+            reach = self.reach_y if across and self.reach_y > 0 else self.reach
+            r = max(r, min(reach / c, self.arm_w / 2 / s if s > 1e-12 else math.inf))
         return r
 
     def r_max(self) -> float:
         return max(self.footprint(2 * math.pi * k / 720) for k in range(720))
+
+    def extent(self) -> tuple[float, float]:
+        """Largest reach from the axis along x (the frame) and along y (across it) [mm]."""
+        ths = [2 * math.pi * k / 1440 for k in range(1440)]
+        rx = max(self.footprint(t) * abs(math.cos(t)) for t in ths)
+        ry = max(self.footprint(t) * abs(math.sin(t)) for t in ths)
+        return rx, ry
 
     def area(self) -> float:
         """Footprint area outside the slot (the bearing area) and in total [mm2], by sampling."""
@@ -138,11 +157,30 @@ def sides(half: float, n: int, full: bool) -> list[tuple[Callable[[float], Pt], 
     ]
 
 
+def rect_sides(hx: float, hy: float, n: int, full: bool) -> list[tuple[Callable[[float], Pt], int]]:
+    """Edges of the rectangle [-hx, hx] x [-hy, hy] (or its x >= 0 half), counterclockwise."""
+    right = (lambda s: (hx, -hy + 2 * s * hy), 2 * n)
+    if not full:
+        return [(lambda s: (s * hx, -hy), n), right, (lambda s: (hx - s * hx, hy), n)]
+    return [
+        (lambda s: (-hx + 2 * s * hx, -hy), 2 * n),
+        right,
+        (lambda s: (hx - 2 * s * hx, hy), 2 * n),
+        (lambda s: (-hx, hy - 2 * s * hy), 2 * n),
+    ]
+
+
 def ogrid(
-    m: Mesh2, inner: Callable[[float], Pt], half: float, n: int, rad: list[float], full: bool
+    m: Mesh2,
+    inner: Callable[[float], Pt],
+    hx: float,
+    hy: float,
+    n: int,
+    rad: list[float],
+    full: bool,
 ) -> None:
-    """Sheet rings from the opening out to the square of `half` (rays through the square)."""
-    for edge, k, _, _ in sides(half, n, full):
+    """Sheet rings from the opening out to the rectangle hx x hy (rays through it)."""
+    for edge, k in rect_sides(hx, hy, n, full):
 
         def f(s: float, u: float, edge: Callable[[float], Pt] = edge) -> Pt:
             ox, oy = edge(s)
@@ -196,28 +234,45 @@ def deck(b: Blind) -> Built:
     w2, t, full, x0 = b.width / 2, b.t, b.full, b.offset
     rs = b.body_d / 2
     rmax = b.r_max()
-    sq = rmax + abs(x0) + 3.0
+    rx, ry = b.extent()
+    yw = -w2 + b.wall_t  # the wall's inner face (the flange's outer wall_t is under the wall)
+    sqy = min(rmax + abs(x0) + 3.0, -yw - 0.5)
+    sqx = max(rx + abs(x0) + 3.0, sqy)  # a square (as run 712) unless the footprint is long in x
     fl = as_flange(b)
-    if not (sq < w2 and b.hole_w / 2 > rs and abs(x0) + rs < b.hole_l / 2):
+    if not (ry < sqy and sqx < b.length and b.hole_w / 2 > rs and abs(x0) + rs < b.hole_l / 2):
         raise ValueError("blind side too large for the flange model, or body off the slot")
     # Flange plan, slot at the origin.
     p = Mesh2(order=2)
-    ogrid(p, lambda th: flange.opening(fl, th), sq, b.n_side, graded(b.n_rad, 8.0), full)
-    ns, nx = 3, 8
-    xa = -sq if full else 0.0
+    ogrid(p, lambda th: flange.opening(fl, th), sqx, sqy, b.n_side, graded(b.n_rad, 8.0), full)
+    ns = 3
+    xa = -sqx if full else 0.0
     nxs = 2 * b.n_side if full else b.n_side
-    p.block(
-        lambda s, u: (xa + s * (sq - xa), -w2 + u * (w2 - sq)), graded(nxs), graded(ns), "SHEET"
-    )
-    p.block(lambda s, u: (xa + s * (sq - xa), sq + u * (w2 - sq)), graded(nxs), graded(ns), "SHEET")
-    for y0, y1, n in ((-w2, -sq, ns), (-sq, sq, 2 * b.n_side), (sq, w2, ns)):
+    lower = ((-w2, yw, 2), (yw, -sqy, ns)) if b.wall_h > 0 else ((-w2, -sqy, ns),)
+    rows = (*lower, (-sqy, sqy, 2 * b.n_side), (sqy, w2, ns))
+    for y0, y1, n in rows:  # beside the O-grid (as run 712: these first, then the far blocks)
+        if n == 2 * b.n_side:
+            continue
+
+        def mid(s: float, u: float, y0: float = y0, y1: float = y1) -> Pt:
+            return xa + s * (sqx - xa), y0 + u * (y1 - y0)
+
+        p.block(mid, graded(nxs), graded(n), "SHEET")
+    for y0, y1, n in rows:
         for sgn in (1, -1) if full else (1,):
 
             def far(s: float, u: float, y0: float = y0, y1: float = y1, sg: int = sgn) -> Pt:
-                return sg * (sq + s * (b.length - sq)), y0 + u * (y1 - y0)
+                return sg * (sqx + s * (b.length - sqx)), y0 + u * (y1 - y0)
 
-            p.block(far, graded(nx, 4.0), graded(n), "SHEET")
+            p.block(far, graded(b.n_far, 4.0), graded(n), "SHEET")
     m.sweep(p, p.elsets["SHEET"], lambda x, y, w: w * t, graded(2), "SHEET")
+    if b.wall_h > 0:  # the frame wall on the flange's outer strip, up to wall_h above its top
+
+        def centre_y(e: int) -> float:
+            return sum(p.nodes[i - 1][1] for i in p.elems[e - 1][:4]) / 4
+
+        under = [e for e in p.elsets["SHEET"] if centre_y(e) < yw]
+        nz = max(4, round(b.wall_h / 3.0))
+        m.sweep(p, under, lambda x, y, w: t + w * b.wall_h, graded(nz), "SHEET")
     # Blind side plan about its own axis, then shifted by the offset.
     q = Mesh2(order=2)
     a, nc = rs * 0.45, b.n_ang
@@ -251,7 +306,7 @@ def deck(b: Blind) -> Built:
     reach = rmax + 2.5
 
     def near(x: float, y: float) -> bool:
-        return math.hypot(x - x0, y) < reach
+        return math.hypot(x - x0, y) < reach and y > yw + tol
 
     slave = m.faces_where("SHEET", lambda x, y, z: abs(z - t) < tol and near(x, y))
     slave += m.faces_where("SHEET", lambda x, y, z: flange.on_edge(fl, x, y))
@@ -267,7 +322,7 @@ def deck(b: Blind) -> Built:
     text = (
         "*HEADING\nblind-side pull-through, 3D\n"
         + m.deck("C3D20R")
-        + nset("WALL", m.nodes_where(lambda x, y, z: abs(y + w2) < tol))
+        + nset("WALL", wall_nodes(b, m))
         + (nset("SYM", m.nodes_where(lambda x, y, z: abs(x) < tol)) if not full else "")
         + nset("TOP", top)
         + nset("DRIVE", [drive])
@@ -286,13 +341,28 @@ def deck(b: Blind) -> Built:
     return out
 
 
+def wall_nodes(b: Blind, m: Mesh3) -> list[int]:
+    """The held nodes: the flange's outer edge, or the wall's top (all of it, or its mid-line)."""
+    w2, tol = b.width / 2, 1e-6
+    if b.wall_h <= 0:
+        return m.nodes_where(lambda x, y, z: abs(y + w2) < tol)
+    ztop = b.t + b.wall_h
+    top = m.nodes_where(lambda x, y, z: abs(z - ztop) < tol)
+    if b.wall_top == "clamped":
+        return top
+    if b.wall_top != "pinned":
+        raise ValueError(f"wall_top {b.wall_top}")
+    mid = -w2 + b.wall_t / 2
+    return [i for i in top if abs(m.nodes[i - 1][1] - mid) < tol]
+
+
 def steps(b: Blind) -> str:
     """Travel to `travel`, or to each of `cycle_u` and back to none."""
     pr = "*NODE PRINT,NSET=TOP,TOTALS=ONLY\nRF\n*NODE PRINT,NSET=HOLE\nU\n"
     if not b.cycle_u:
         return (
             "*STEP,NLGEOM,INC=10000\n*STATIC\n"
-            f"{b.max_inc / 2},1.0,1e-7,{b.max_inc}\n"
+            f"{b.first_inc or b.max_inc / 2},1.0,1e-7,{b.max_inc}\n"
             f"*BOUNDARY\nTOP,3,3,{-b.travel}\n" + pr + "*END STEP\n"
         )
     s = ""
