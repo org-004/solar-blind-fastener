@@ -15,7 +15,7 @@ with the command given) unless marked **published** (with source and test condit
 | Sensitivities (R5) | `.venv/bin/python -m sim.cases sens` | 235 s (5 parallel) | 56 MiB a case |
 | Flange 3D, surface-to-surface contact (R4 table): round and slot, 8 / 10 / 13 mm | `.venv/bin/python -m sim.cases d8 --jobs 2`, `... s2s --jobs 2`, `... slot_alt --jobs 3` | 29-45 min a case | 0.5-1.6 GiB a case |
 | Flange 3D, node-to-surface (first runs, kept for the record) | `.venv/bin/python -m sim.cases flange --jobs 3` | 18-20 min a case | 1.3-2.1 GiB a case |
-| 3D against axisymmetric (every edge clamped on a 28 mm square) | `.venv/bin/python -m sim.cases square --jobs 1` (opt-in `CCX_FAST=2`: 1.39x, see "Threads and build flags") | 23 min | 1.4 GiB |
+| 3D against axisymmetric (every edge clamped on a 28 mm square) | `.venv/bin/python -m sim.cases square --jobs 1` (opt-in `CCX_FAST=2`: 1.39x; `CCX_PASTIX=4`: 7.9x, see "PaStiX instead of SPOOLES") | 23 min | 1.4 GiB |
 | One case by hand | `.venv/bin/python -m sim.pullthrough --help`, `.venv/bin/python -m sim.flange --help` | | |
 | Slow test (R3 at 0.7 mm) | `.venv/bin/python -m pytest -m slow sim` | ~65 s | |
 | Blind-side shapes over the slot (run 712): travel runs, then the tables | `.venv/bin/python -m sim.blindside_cases <group> --kind travel` (groups `baseline`, `families`, `size`, `sens`, `pos`), then `.venv/bin/python -m sim.blindside_report` | 46-79 min a case, 4-8 in parallel | 0.6-1.0 GiB a case (1.6 full model) |
@@ -95,6 +95,59 @@ that avoids them (penalty, stabilisation) would save, more than any solver flag.
 increment size were not varied here (not measured; the cost per iteration depends on the equation
 count, 30,376, and the iterations on the increment). Compute these from `*.sta` (columns:
 increment, attempt, iterations).
+
+### PaStiX instead of SPOOLES (run 720): opt-in `CCX_PASTIX`, default unchanged
+
+`sim/install_ccx.sh pastix` builds `.tools/ccx-pastix` (~1.5 min with 8 cores): the same ccx 2.22 sources
+linked with **PaStiX 6** from the CalculiX author's fork (github.com/Dhondtguido/PaStiX4CalculiX, commit
+`d6b493b`; CPU only, SCOTCH ordering, no PaRSEC, no CUDA). It needs more apt packages than the default
+build: `cmake git libhwloc-dev libudev-dev libscotch-dev liblapacke-dev python3 pkg-config` (the script installs
+them; versions in `.tools/ccx-pastix/BUILT_WITH`). Everything but libudev is linked statically. ccx 2.22 needs
+the fork's API (`pastixResetSteps`, `IPARM_REUSE_LU`, ...); upstream PaStiX 6.3.2 builds but ccx does not compile
+against it. The fork's tree needs three fixes at build time, all done by the script without touching ccx: it
+assumes CUDA and PaRSEC headers (empty stand-in headers), it imports Python's removed `imp` module, and one
+replacement string it generates code with is now a regex error (Python >= 3.12); `test/` and `example/` are not built.
+Compiling ccx's `pastix.c` and `massless.c` needs `-Wno-error=implicit-function-declaration` (GCC 14).
+
+`CCX_PASTIX=<n> .venv/bin/python -m sim.cases square` (any case run through `sim/ccx.py`) runs the case with the
+PaStiX binary and `n` threads and makes every `*STATIC` step `*STATIC,SOLVER=PASTIX` (decks on disk and the case
+modules are unchanged). It wins over `CCX_FAST` if both are set. **PaStiX takes `min(OMP_NUM_THREADS,
+CCX_NPROC_EQUATION_SOLVER)` threads**, so both are set to `n` (ccx is built without OpenMP, so `OMP_NUM_THREADS`
+only reaches PaStiX; `sim/probe_threads.py` needs `--nproc n --omp n --deck-solver PASTIX`). Unset, nothing changes.
+
+Measured one run at a time, `nproc` 8, host load average 1-5 (it was 8-12 in run 718), rows in `results/threads.json`.
+Speed-ups are against `CCX_FAST=2` measured in the same session (full 945 s; short 211 / 241 s, mean 226 s).
+Same decks, same increments (462 iterations full, 110-111 short).
+
+| Build, solver threads | Short wall | Short CPU | Full wall | Full CPU | Peak memory (full) | Load before (full) | Peak force | Travel | vs `square.json` |
+|---|---|---|---|---|---|---|---|---|---|
+| default (`-O`, SPOOLES), 1 (run 718) | 353 s | 341 s | 1450 s | 1383 s | 1443 MiB | 7-9 | 3754.6 N | 2.842 mm | 0 / 0 |
+| `CCX_FAST=2` (SPOOLES-MT `-O3`), 2 (this run) | 211 s / 241 s | 272 / 329 s | 945 s | 1261 s | 1866 MiB | 2.5 | 3754.6 N | 2.842 mm | 0 / 0 |
+| PaStiX, 1 | 114 s (2.0x) | 115 s | 578 s (**1.63x**) | 580 s | 689 MiB | 1.3 | 3754.6 N | 2.842 mm | 0 / 0 |
+| **PaStiX, 2 (`CCX_PASTIX=2`)** | 70 s (3.2x) | 160 s | 345 s (**2.74x**) | 839 s | 708 MiB | 1.0 | 3754.6 N | 2.842 mm | 0 / 0 |
+| **PaStiX, 4 (`CCX_PASTIX=4`)** | 44 s (5.1x) | 193 s | 183 s (**5.16x**) | 857 s | 630 MiB | 3.0 | 3754.6 N | 2.842 mm | 0 / 0 |
+| PaStiX, 8 on a shared host | 390 s | 2986 s | not run | | 666 MiB | 3.2 | 2147.7 N* | | |
+
+\* Short case: 2147.7 N at 1.0 mm in every build. 8 threads on a host with other jobs spin-wait against them (CPU 15x
+the wall of 4 threads); do not set it above the cores you own.
+
+Second 3D model (the 10 x 7 slot, 10 mm bulb flange case, to 1 mm travel; the solver stops at 0.96 mm as the force
+falls; the load was 13 when the PaStiX row started, so its time is if anything pessimistic):
+
+| Build, threads | Wall | CPU | Peak memory | Force at the last point |
+|---|---|---|---|---|
+| default, 1 | 1134 s | 1134 s | 1313 MiB | 976.3 N at 0.96 mm |
+| `CCX_FAST=2` | 892 s | 1191 s | 1669 MiB | 973.2 N at 0.954 mm (-0.3 %: stopped one increment earlier) |
+| PaStiX, 2 | 248 s (3.6x vs `CCX_FAST=2`) | 586 s | 671 MiB | 976.3 N at 0.96 mm (0.0 %) |
+
+The plate check (`python -m sim.plate`) gives -0.26 % with `CCX_PASTIX=1` and `=2`, as with the default.
+**Should it be the default (R4)?** Not changed here. On both 3D models PaStiX gives the same force and travel
+as SPOOLES to 5 digits, in 1.63x (1 thread) to 5.2x (4 threads) less wall time than `CCX_FAST=2`, with 1/3 of its
+memory, and **1 PaStiX thread is already 1.63x faster than `CCX_FAST=2`'s 2 threads while using half the cores**, so it
+does not cost parallel jobs any cores: `CCX_PASTIX=1` is a strict gain (and 2 threads use 839 CPU-s against
+1261). The caveat is the build: ~1.5 min and extra apt packages and a pinned 2021 fork patched at build time, on
+checked on aarch64 only (CI is x86_64: not built there, not cached). Recommended next step: build it in CI
+once, compare the plate figure on x86_64, then make `CCX_PASTIX=1` the default.
 
 ## Choice of tool (R1)
 

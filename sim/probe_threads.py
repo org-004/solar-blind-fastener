@@ -23,12 +23,24 @@ from sim.mesh import Mesh3
 
 
 def run(
-    travel: float, solver: Path, nproc: int, omp: int, keep: Path, prof: str = ""
+    travel: float,
+    solver: Path,
+    nproc: int,
+    omp: int,
+    keep: Path,
+    prof: str = "",
+    deck_solver: str = "",
+    slot: bool = False,
 ) -> dict[str, object]:
     sq = flange.Flange(travel=5.0, max_inc=0.02, hole_l=6.8, hole_w=6.8, length=14.0)
     case = replace(sq, name="q1", clamp_all=True, travel=travel, max_inc=0.02 * 5.0 / travel)
+    if slot:  # the 10 x 7 slot, 10 mm bulb flange case of `sim.cases flange` (second 3D model)
+        fs = flange.Flange(travel=5.0, max_inc=0.02)
+        case = replace(fs, name="q1", travel=travel, max_inc=0.02 * 5.0 / travel)
     m = Mesh3()
     text = flange.deck(case, m)
+    if deck_solver:  # e.g. PASTIX: *STATIC,SOLVER=PASTIX (the case's own deck is not touched)
+        text = text.replace("*STATIC\n", f"*STATIC,SOLVER={deck_solver}\n")
     keep.mkdir(parents=True, exist_ok=True)
     (keep / "q1.inp").write_text(text)
     env = dict(os.environ, OMP_NUM_THREADS=str(omp), OPENBLAS_NUM_THREADS=str(omp))
@@ -58,6 +70,7 @@ def run(
         "solver": solver.name,
         "nproc": nproc,
         "omp": omp,
+        "deck_solver": deck_solver or "default",
         "wall_s": round(wall, 1),
         "cpu_s": round(c1.ru_utime + c1.ru_stime - c0.ru_utime - c0.ru_stime, 1),
         "peak_rss_mib": round(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 1024, 0),
@@ -66,6 +79,7 @@ def run(
         "cutbacks": cuts,
         "complete": p.returncode == 0 and "Job finished" in log,
         "last_u_mm": round(out.u_mm[-1], 3) if out.u_mm else 0.0,
+        "force_end_n": round(out.f_n[-1], 1) if out.f_n else 0.0,
         "peak_n": round(out.peak_n, 1),
         "peak_u_mm": round(out.peak_u_mm, 3),
         "nproc_host": os.cpu_count(),
@@ -82,8 +96,12 @@ def main() -> None:
     ap.add_argument("--omp", type=int, default=1)
     ap.add_argument("--keep", type=Path, default=Path("/tmp/probe"))
     ap.add_argument("--prof", default="")
+    ap.add_argument("--slot", action="store_true", help="the slot flange case instead of square")
+    ap.add_argument("--deck-solver", default="", help="ccx SOLVER= value, e.g. PASTIX")
     a = ap.parse_args()
-    print(json.dumps(run(a.travel, a.solver, a.nproc, a.omp, a.keep, a.prof)))
+    print(
+        json.dumps(run(a.travel, a.solver, a.nproc, a.omp, a.keep, a.prof, a.deck_solver, a.slot))
+    )
 
 
 if __name__ == "__main__":
