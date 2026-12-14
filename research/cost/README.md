@@ -135,6 +135,66 @@ robot, T = 5 s                           297,111         never         never
 robot, T = 10 s                            never         never         never
 ```
 
+## A special from a maker: sourced tooling and setup (714)
+
+```
+python3 -I research/cost/special.py
+```
+
+**Answer.** With published tooling and setup in place of ours, **no special gets under 0.215 USD at 60,000 a
+year** (robot T = 2 s, lockbolt at 1 M): the closest, a stock Magna-Lok bought at its published volume price
+plus the special's own head die, setup and a stamped locating feature (route `published`, low case), costs
+**0.312 USD and misses by 0.097 USD** (central 0.468, misses by 0.253). The break-even at T = 2 s, central,
+falls from 711's **2,299,100 a year (374 MW)** to **1,089,845 (177 MW)** for a special on a maker's shared
+rivet line (`shared`; low / high 554,279 / 2,767,832 = 90 / 450 MW) and to **207,742 (34 MW)** on published
+stock-rivet prices (`published`; low / high 119,223 / 415,139 = 19 / 67 MW). At T = 5 s only `published`
+breaks even, at 1.5-3.0 M a year (250-488 MW). The stamped locating feature's progressive die
+(15,000-45,000 USD, S12) is now the largest single term: about 0.17 USD a part at 60,000 a year over 3 years.
+
+R1 (`specials.csv`, 14 figures, read 2026-12-14): cold-forming tool set 5,000-25,000 USD (S1, Today's
+Machining World); a simple headed die set "low-to-mid four-figure" USD (S2, Guling 2026); cold-headed special
+price index 140 / 100 / 75 at 10k / 100k / 1M (S3); former tool change 10-15 min (S5, Hatebur CM 725) against
+8-16 h in-machine (S6, US 4898017); custom-rivet minimum 25,000 (S8) and runs from 50,000 (S14, C&L Rivet);
+progressive die under 100 mm strip 15,000-45,000 USD (S12, ABIS 2026); Chinese listings of custom or
+interlock structural rivets with MOQ 5,000 and tiered prices, and one that charges an unpublished tooling fee
+for customized samples (S9-S11, kind Q). **No blind-fastener maker publishes a tooling charge or a price for a
+special** (Howmet, Stanley/POP, SFS, Gesipa, Bralo, Avdel searched); the figures are cold-forming and stamping
+references, so `special_inputs.csv` brackets each replaced input (low = the cheapest source, high = the
+dearest, central = their geometric centre or midpoint, ours). Only tooling and setup are replaced: machine
+rates, markup (30 %), runs (4 a year) and materials stay cost.py's central values, so `new` and `shared` keep
+711's machine-rate bias; `published` avoids it for the rivet. Assembly tooling and the stamped part's setup
+have no source and stay ours. 60,000 a year in 4 runs is 15,000 a run, under the published custom minimums
+(25,000-50,000): a maker would ask for 1-2 runs a year, which lowers setup slightly and changes no verdict.
+
+```
+R1: 14 sourced figures (P 11, Q 3, E 0) in specials.csv; replaced inputs in special_inputs.csv
+Largest price that saves, robot alone, lockbolt at 1M (0.042 USD): T = 2 s 0.215, T = 5 s 0.099 USD
+cost.py unchanged (711): candidate 0.967 USD at 60,000; break-even T = 2 s 2,299,100
+
+(1) Price of the special at 60,000 a year, USD (tooling + setup share)
+route                      low           central              high
+new              0.517 ( 58%)     0.720 ( 70%)     1.408 ( 85%)
+shared           0.401 ( 46%)     0.575 ( 62%)     1.119 ( 81%)
+published        0.312 ( 49%)     0.468 ( 66%)     0.866 ( 82%)
+
+(2) Break-even volume, fasteners a year (MW a year at 4 x 650 W)
+route, T                               low               central                  high
+new, 2 s                   910,729 (  148)     1,535,407 (  250)     3,658,956 (  595)
+new, 5 s                     never (never)         never (never)         never (never)
+shared, 2 s                554,279 (   90)     1,089,845 (  177)     2,767,832 (  450)
+shared, 5 s                  never (never)         never (never)         never (never)
+published, 2 s             119,223 (   19)       207,742 (   34)       415,139 (   67)
+published, 5 s           1,539,212 (  250)     1,995,041 (  324)     3,002,202 (  488)
+
+(3) Margin at 60,000 a year against 0.215 USD (robot T = 2 s, lockbolt at 1M), USD
+route              low   central      high
+new             -0.302    -0.504    -1.193
+shared          -0.186    -0.360    -0.904
+published       -0.097    -0.253    -0.651
+
+MOQ check: 60,000 a year in 4 runs = 15,000 a run; published custom-rivet minimum 25,000 an order (S8)
+```
+
 ## Contract makers (R5)
 
 - C&L Rivet (Thomasnet listing, read 2026-12-14): custom cold-headed rivets and specials, production

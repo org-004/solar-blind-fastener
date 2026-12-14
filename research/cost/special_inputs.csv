@@ -1,0 +1,12 @@
+route,component,term,low,central,high,kind,source,basis
+new,body,tooling_usd,1000,5000,25000,P/E,S2 S1,low S2 (simple die set); high S1 (top of tool-set range); central geometric centre of 1k-25k (ours)
+new,mandrel,tooling_usd,1000,5000,25000,P/E,S2 S1,as body
+new,stamped,tooling_usd,15000,30000,45000,P/E,S12,ABIS progressive die under 100 mm strip; central the midpoint (ours)
+new,body,setup_h,0.25,2,16,P/E,S5 S6,low S5 (quick-change former); high S6 (in-machine change); central geometric mean (ours)
+new,mandrel,setup_h,0.25,2,16,P/E,S5 S6,as body
+shared,body,tooling_usd,1000,5000,25000,P/E,S2 S1,a changed head and grip needs the body's own die set
+shared,mandrel,tooling_usd,0,0,0,E,ours,stock mandrel of the similar rivet; a different grip only changes its cut length
+shared,assembly,tooling_usd,0,0,0,E,ours,the maker's own assembly line and nests for the same diameter
+shared,stamped,tooling_usd,15000,30000,45000,P/E,S12,as new
+shared,body,setup_h,0.25,2,16,P/E,S5 S6,as new
+shared,mandrel,setup_h,0.25,2,16,P/E,S5 S6,as new
