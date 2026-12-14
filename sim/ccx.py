@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import math
 import os
 import re
 import resource
@@ -34,25 +33,6 @@ class Result:
     peak_rss_mib: float = 0.0
     log: str = ""
     complete: bool = True  # False when the solver stopped early (allow_partial)
-
-
-def default_threads() -> int:
-    """Solver threads: SIM_THREADS if set, else the container's CPU quota, else min(cores, 4).
-
-    nproc and /proc/loadavg are host-wide in an engineer's container, so the quota in
-    /sys/fs/cgroup/cpu.max ("max 100000" means none) is read instead; with no quota the
-    scheduler affinity is used, capped at 4 (SPOOLES stops scaling there).
-    """
-    env = os.environ.get("SIM_THREADS")
-    if env:
-        return max(1, int(env))
-    try:
-        quota, period = Path("/sys/fs/cgroup/cpu.max").read_text().split()[:2]
-        if quota != "max":
-            return max(1, math.ceil(int(quota) / int(period)))
-    except (OSError, ValueError):
-        pass
-    return max(1, min(len(os.sched_getaffinity(0)), 4))
 
 
 def ccx_path() -> Path:
@@ -103,7 +83,7 @@ def run(
     deck: str,
     name: str = "job",
     keep: Path | None = None,
-    threads: int | None = None,
+    threads: int = 1,
     allow_partial: bool = False,
 ) -> Result:
     """Writes the deck, runs ccx on it, returns the parsed .dat.
@@ -112,7 +92,6 @@ def run(
     returned with complete=False (a pull-through run often stops once the sheet tears open).
     """
     exe = ccx_path()
-    threads = default_threads() if threads is None else threads
     with tempfile.TemporaryDirectory() as tmp:
         work = keep if keep is not None else Path(tmp)
         work.mkdir(parents=True, exist_ok=True)

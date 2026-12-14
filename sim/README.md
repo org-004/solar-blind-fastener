@@ -8,7 +8,7 @@ with the command given) unless marked **published** (with source and test condit
 
 | What | Command | Wall | Peak memory |
 |---|---|---|---|
-| Build the pinned solver (CalculiX 2.22 + SPOOLES 2.2, sha256-checked sources, system ARPACK) into `.tools/ccx` | `sim/install_ccx.sh` (the landing check runs it; needs `gfortran libarpack2-dev libopenblas-dev`, installed by apt if missing) | 54 s once on 8 cores, then 0 s | — |
+| Build the pinned solver (CalculiX 2.22 + SPOOLES 2.2, sha256-checked sources; ARPACK, OpenBLAS and the Fortran runtime linked statically) into `.tools/ccx` | `sim/install_ccx.sh` (the landing check runs it; needs `gfortran libarpack2-dev libopenblas-dev`, installed by apt if missing; CI caches `.tools/ccx`) | 53-64 s once on 8 cores (136 s CPU, 17 MB kept), then 0 s | — |
 | Closed-form check (R2), in the landing check | `.venv/bin/python -m sim.plate` | 0.05 s | < 20 MiB |
 | Published-test check (R3), 10 axisymmetric cases | `.venv/bin/python -m sim.cases r3` | 198 s (5 parallel) | 52 MiB a case |
 | Round hole, axisymmetric (R4) | `.venv/bin/python -m sim.cases r4` | 74 s (5 parallel) | 34 MiB a case |
@@ -22,6 +22,34 @@ with the command given) unless marked **published** (with source and test condit
 Results, with the full force-travel curves, are in `sim/results/<group>.json`. Decks are in mm, N,
 MPa. gmsh has no aarch64 wheel and Debian 13 has no CalculiX package, so meshes are mapped by
 `sim/mesh.py` and the solver is built from source.
+
+## Pinning and threads (run 701)
+
+The solver binary depends on no apt package at run time except `libgomp1` (it ships with `gcc`):
+ARPACK, OpenBLAS and the Fortran runtime are linked in statically. Apt is needed only to build it.
+`sim/install_ccx.sh` writes the versions it built with to `.tools/ccx/BUILT_WITH` and prints them.
+
+| Used by | OS | gcc / gfortran | libarpack2-dev | libopenblas-dev |
+|---|---|---|---|---|
+| Engineers' containers (aarch64) | Debian 13 | 4:14.2.0-1 | 3.9.1-6 | 0.3.29+ds-3 |
+| CI (x86_64, `ubuntu-latest`) | Ubuntu 26.04 | 4:15.2.0-5ubuntu1 | 3.9.1-6build1 | 0.3.32+ds-5 |
+
+The versions are listed, not pinned: Debian and Ubuntu archives carry one version per release, and
+CI's image moves on its own. The sources (CalculiX, SPOOLES) are sha256-pinned, so a different
+ARPACK or OpenBLAS changes only rounding. The plate case's centre deflection printed by
+`tools/check.sh` (`pytest -rA`) is **0.0908879 mm on both**, i.e. identical to 7 digits
+(Debian aarch64 and Ubuntu x86_64 CI, difference 0.0000000 mm); a drift in ARPACK or OpenBLAS shows as a change
+in the 5th digit or later, and the test fails only if the difference to Mindlin leaves 1 % (now -0.26 %).
+
+Threads, tried and **not landed**: a SPOOLES-MT + OpenMP build (`-DUSE_MT=1`, `CCX_NPROC_EQUATION_SOLVER`,
+`OMP_NUM_THREADS`) on the 3D `square` case, 4 threads against 1 (`sim/results/threads.json`):
+
+| Threads | Wall | CPU | Peak memory | Peak force | `results/square.json` |
+|---|---|---|---|---|---|
+| 1 | 1578 s | 1365 s | 1443 MiB | 3754.6 N | 3754.6 N |
+| 4 | 3400 s | 6686 s | 1155 MiB | 3434.4 N (-8.5 %) | |
+
+The threaded run was slower and stopped earlier (2.36 mm against 2.84 mm), so it is not used.
 
 ## Choice of tool (R1)
 
@@ -43,8 +71,8 @@ contact and plasticity. What CalculiX lacks: a built-in ductile damage model (fr
 post-processed strain criterion), robust convergence once the sheet slips over the bulb's edge
 (runs often stop there: `solver stopped` in the results; in 3D, node-to-surface contact
 also gave a spurious jump in hole-edge strain at 2.4 mm that surface-to-surface does not, with the
-same forces within 3 %), and threaded solves in this build
-(SPOOLES single-threaded; cases run in parallel instead). The setting of the bulb (forming) is
+same forces within 3 %), and threaded solves that hold the
+result (single-threaded here, see "Pinning and threads"; cases run in parallel instead). The setting of the bulb (forming) is
 within its reach (large strain, self-contact) but **was not modelled** here.
 
 ## Checks
