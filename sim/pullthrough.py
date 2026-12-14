@@ -1,0 +1,196 @@
+"""Axisymmetric pull-through of a bulb (or head) from a thin aluminium sheet over a round hole.
+
+The sheet (CAX8R, elastic-plastic, large strain) is clamped at radius `clamp_r`; an elastic steel bulb
+with the rivet body through the hole is driven into it; contact is penalty surface-to-surface with
+Coulomb friction. The joint's peak force is the largest force before the sheet's equivalent plastic
+strain first reaches `eps_f` (a fracture-onset criterion), or the force maximum if that comes first.
+Deck units: mm, N, MPa. Run: `.venv/bin/python -m sim.pullthrough --help`.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+from dataclasses import asdict, dataclass, field, replace
+from typing import Protocol
+
+from sim import ccx
+from sim.materials import AL6063_T6, STEEL, Metal
+from sim.mesh import Mesh2, graded, nset, surface
+
+
+@dataclass(frozen=True)
+class Case:
+    name: str = "round"
+    t: float = 1.7  # sheet thickness [mm]
+    hole_d: float = 6.8  # [mm]
+    body_d: float = 6.6  # rivet body through the hole [mm]
+    bulb_d: float = 10.0  # bearing diameter of the bulb or head [mm]
+    edge_r: float = 1.0  # rounding of the bulb's bearing edge [mm]
+    bulb_h: float = 2.0  # bulb height above the sheet [mm]
+    clamp_r: float = 14.0  # sheet clamped at this radius [mm]
+    sheet: Metal = AL6063_T6
+    mu: float = 0.2  # friction coefficient, bulb on sheet
+    eps_f: float = 0.35  # equivalent plastic strain at fracture onset
+    travel: float = 5.0  # bulb travel [mm]
+    nr: int = 60  # sheet elements along the radius
+    nz: int = 4  # sheet elements through the thickness
+    max_inc: float = 0.01  # largest step, fraction of travel
+    penalty: float = 1e6  # contact pressure per overclosure [MPa/mm]
+    contact: str = "SURFACE TO SURFACE"  # or "NODE TO SURFACE"
+
+
+class Driven(Protocol):
+    """What the step and the evaluation need of a case."""
+
+    @property
+    def travel(self) -> float: ...
+    @property
+    def eps_f(self) -> float: ...
+    @property
+    def max_inc(self) -> float: ...
+
+
+@dataclass
+class Outcome:
+    case: Driven
+    u_mm: list[float] = field(default_factory=list)
+    f_n: list[float] = field(default_factory=list)
+    peeq: list[float] = field(default_factory=list)
+    peak_n: float = 0.0
+    peak_u_mm: float = 0.0
+    limit: str = ""  # "fracture onset" or "force maximum" or "end of travel"
+    wall_s: float = 0.0
+    rss_mib: float = 0.0
+    complete: bool = True
+
+
+def deck(c: Case) -> str:
+    m = Mesh2(order=2)
+    rh, rs, rb, t = c.hole_d / 2, c.body_d / 2, c.bulb_d / 2, c.t
+    if not rs < rh < rb < c.clamp_r:
+        raise ValueError("need body < hole < bulb < clamp radius")
+    # Sheet: radial grading from the hole (fine) to the clamp.
+    sheet = m.block(
+        lambda s, u: (rh + s * (c.clamp_r - rh), u * t), graded(c.nr, 12.0), graded(c.nz), "SHEET"
+    )
+    # Bulb: body below and through the sheet, then the head ring with a rounded bearing edge.
+    zt = t + c.bulb_h
+    nzh = 3
+
+    def zbot(r: float) -> float:
+        x = r - (rb - c.edge_r)
+        return t if x <= 0 else t + c.edge_r - math.sqrt(max(c.edge_r**2 - x**2, 0.0))
+
+    low = m.block(lambda s, u: (s * rs, -2.0 + u * (t + 2.0)), graded(4), graded(8), "BULB")
+    m.block(lambda s, u: (s * rs, t + u * c.bulb_h), graded(4), graded(nzh), "BULB")
+    nb = max(6, round((rb - rs) / 0.25))
+    head = m.block(
+        lambda s, u: (rs + s * (rb - rs), zbot(rs + s * (rb - rs)) * (1 - u) + zt * u),
+        graded(nb),
+        graded(nzh),
+        "BULB",
+    )
+    m.elsets["CRIT"] = [e for col in sheet[: max(1, int(len(sheet) * 0.7))] for e in col]
+    tol = 1e-7
+    slave = [(col[-1], 3) for col in sheet] + [(e, 4) for e in sheet[0]]
+    master = [(col[0], 1) for col in head] + [(e, 2) for e in low[-1]]
+    s0 = (
+        "*HEADING\naxisymmetric pull-through\n"
+        + m.deck("CAX8R")
+        + nset("CLAMP", m.nodes_where(lambda r, z: abs(r - c.clamp_r) < tol))
+        + nset("AXIS", m.nodes_where(lambda r, z: abs(r) < tol))
+        + nset("HOLE", m.nodes_where(lambda r, z: abs(r - rh) < tol and z in (0.0, t)))
+        + nset("DRIVE", m.nodes_where(lambda r, z: abs(z - zt) < tol))
+        + surface("SSHEET", slave)
+        + surface("SBULB", master)
+        + c.sheet.card()
+        + STEEL.card().split("*PLASTIC")[0]
+        + f"*SOLID SECTION,ELSET=SHEET,MATERIAL={c.sheet.name}\n"
+        + "*SOLID SECTION,ELSET=BULB,MATERIAL=STEEL\n"
+        + contact(c.mu, c.penalty, c.contact)
+        + "*BOUNDARY\nCLAMP,1,2\nAXIS,1,1\n"
+    )
+    return s0 + step(c, "DRIVE", 2)
+
+
+def contact(mu: float, penalty: float = 1e6, kind: str = "SURFACE TO SURFACE") -> str:
+    """Penalty surface-to-surface contact (sheet slave) with Coulomb friction."""
+    fr = f"*FRICTION\n{mu},{penalty / 50:g}\n" if mu > 0 else ""
+    return (
+        f"*CONTACT PAIR,INTERACTION=SI,TYPE={kind}\nSSHEET,SBULB\n"
+        "*SURFACE INTERACTION,NAME=SI\n*SURFACE BEHAVIOR,PRESSURE-OVERCLOSURE=LINEAR\n"
+        f"{penalty:g}\n" + fr
+    )
+
+
+def step(c: Driven, drive: str, dof: int) -> str:
+    return (
+        "*STEP,NLGEOM,INC=10000\n*STATIC\n"
+        f"{c.max_inc / 2},1.0,1e-7,{c.max_inc}\n"
+        f"*BOUNDARY\n{drive},{dof},{dof},{-c.travel}\n"
+        f"*NODE PRINT,NSET={drive},TOTALS=ONLY\nRF\n"
+        "*NODE PRINT,NSET=HOLE\nU\n*EL PRINT,ELSET=CRIT\nPEEQ\n*END STEP\n"
+    )
+
+
+def evaluate(c: Driven, res: ccx.Result, drive: str = "DRIVE", dof: int = 2, scale: float = 1.0,
+             ) -> Outcome:
+    """Force-travel curve and the peak force by the fracture-onset criterion."""
+    out = Outcome(case=c, wall_s=res.wall_s, rss_mib=res.peak_rss_mib, complete=res.complete)
+    peeq = dict(res.peeq.get("CRIT", []))
+    for time, f in res.totals[drive]:
+        out.u_mm.append(time * c.travel)
+        out.f_n.append(-f[dof - 1] * scale)
+        out.peeq.append(peeq.get(time, 0.0))
+    out.limit = "end of travel" if res.complete else "solver stopped"
+    best, best_u, broke = 0.0, 0.0, False
+    for i, (u, f, p) in enumerate(zip(out.u_mm, out.f_n, out.peeq, strict=True)):
+        if p >= c.eps_f:
+            p0 = out.peeq[i - 1] if i else 0.0
+            f0 = out.f_n[i - 1] if i else 0.0
+            u0 = out.u_mm[i - 1] if i else 0.0
+            w = (c.eps_f - p0) / (p - p0) if p > p0 else 1.0
+            fx, ux = f0 + w * (f - f0), u0 + w * (u - u0)
+            out.limit = "force maximum before fracture onset"
+            if fx >= best:
+                best, best_u, out.limit = fx, ux, "fracture onset"
+            broke = True
+            break
+        if f > best:
+            best, best_u = f, u
+    if not broke and out.f_n and best > out.f_n[-1] * 1.001:
+        out.limit = "force maximum"
+    out.peak_n, out.peak_u_mm = best, best_u
+    return out
+
+
+def solve(c: Case) -> Outcome:
+    return evaluate(c, ccx.run(deck(c), c.name, allow_partial=True), scale=ccx.AXI_FACTOR)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--t", type=float, default=1.7)
+    ap.add_argument("--hole", type=float, default=6.8)
+    ap.add_argument("--body", type=float, default=6.6)
+    ap.add_argument("--bulb", type=float, default=10.0)
+    ap.add_argument("--clamp", type=float, default=14.0)
+    ap.add_argument("--mu", type=float, default=0.2)
+    ap.add_argument("--eps-f", type=float, default=0.35)
+    ap.add_argument("--travel", type=float, default=5.0)
+    ap.add_argument("--curve", action="store_true", help="print the force-travel curve as JSON")
+    a = ap.parse_args()
+    c = replace(Case(), t=a.t, hole_d=a.hole, body_d=a.body, bulb_d=a.bulb, clamp_r=a.clamp,
+                mu=a.mu, eps_f=a.eps_f, travel=a.travel)
+    o = solve(c)
+    print(f"peak {o.peak_n:.0f} N at {o.peak_u_mm:.2f} mm ({o.limit}); max PEEQ "
+          f"{max(o.peeq, default=0):.3f} at {o.u_mm[-1]:.2f} mm{"" if o.complete else " (solver stopped)"}; wall {o.wall_s:.1f} s; peak RSS {o.rss_mib:.0f} MiB")
+    if a.curve:
+        print(json.dumps({"case": asdict(c) | {"sheet": c.sheet.name},
+                          "u_mm": o.u_mm, "f_n": o.f_n, "peeq": o.peeq}))
+
+
+if __name__ == "__main__":
+    main()
