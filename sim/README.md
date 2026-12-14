@@ -18,6 +18,9 @@ with the command given) unless marked **published** (with source and test condit
 | 3D against axisymmetric (every edge clamped on a 28 mm square) | `.venv/bin/python -m sim.cases square --jobs 1` | 23 min | 1.4 GiB |
 | One case by hand | `.venv/bin/python -m sim.pullthrough --help`, `.venv/bin/python -m sim.flange --help` | | |
 | Slow test (R3 at 0.7 mm) | `.venv/bin/python -m pytest -m slow sim` | ~65 s | |
+| Tooth into anodised 6063-T5: 2 shapes x 2 metals x 25 / 10 um layers (713) | `.venv/bin/python -m sim.tooth_cases teeth --jobs 3` | 5.5-7.5 min a case | 0.4 GiB a case |
+| Tooth sensitivities; Meyer/Tabor case; published ball test (713) | `... sens --jobs 4`, `... meyer --jobs 1`, `... ball --jobs 1` | 7-11 / 37 / 3 min | 0.2-0.6 GiB |
+| Tables of the tooth checks, bond, tooth count and setting margin (713) | `.venv/bin/python -m sim.bond` (reads `sim/results/tooth_*.json`) | 0.1 s | |
 
 Results, with the full force-travel curves, are in `sim/results/<group>.json`. Decks are in mm, N,
 MPa. gmsh has no aarch64 wheel and Debian 13 has no CalculiX package, so meshes are mapped by
@@ -207,7 +210,7 @@ check shows that a deformable aluminium bulb acts like a much smaller rigid one)
 drilled with no burr; the anodic layer's effect on friction is inside the friction range; the
 flow curves' uniform strain is ours; the Voce curve saturates (no hardening past ~30 % strain).
 
-## Bonding through anodising (R6): approach, no model
+## Bonding through anodising (R6): approach (run 700; the tooth model below is run 713)
 
 - Mechanism: the anodic layer (10-25 um, an insulator) must be cracked or cut so that metal
   meets metal. The oxide is brittle and cracks once the aluminium under it strains past a
@@ -228,3 +231,148 @@ flow curves' uniform strain is ours; the Voce curve saturates (no hardening past
   3-4 are post-processing in Python, or a thermal analogue in CalculiX (temperature for potential,
   `*GAP CONDUCTANCE` as a function of contact pressure for the constriction). It has no
   dielectric breakdown model.
+
+## A tooth through the frame's anodising (run 713) — simulated
+
+Every figure here is simulated at the commit that lands this section, by `.venv/bin/python -m
+sim.bond` from the cases in `sim/results/tooth_*.json` (commands in "Run it"), unless marked
+published or ours.
+
+**What it shows.** Every tooth modelled cracks the anodic layer through its whole thickness within
+the first 1-6 um of depth, at under 7 N; bare metal reaches the tooth's flanks from ~31 um tip depth
+(pyramid, 25 um layer) or 44-46 um (90 deg ridge). At the 50 um depth of the org's criterion a tooth
+needs 41-46 N (pyramid) or 32-44 N (1 mm of ridge); **four teeth a face give 0.08-0.76 mohm, at
+129-184 N a face**, and a 1/4 in structural blind rivet's setting force (>= 8.9 kN, published) is
+**48 x** that. Force is not what limits the bond: a tooth's depth will be set by its height, and the
+tightest figure is resistance with stainless teeth through 25 um (0.76 of 1 mohm).
+
+### Model (`sim/tooth.py`)
+
+| Input | Value | Kind |
+|---|---|---|
+| Shapes | "pyramid": axisymmetric cone of half-angle 70.3 deg (the Vickers pyramid's projected area 24.5 h^2); "ridge90": plane-strain 90 deg ridge, per mm (one tooth = 1 mm, ours) | ours |
+| Tip | rounded 5 um (10 um in the sensitivities) | ours |
+| Tooth metals | stainless A2-70 (Rp 450, Rm 700 MPa, ISO 3506-1 min) and carbon steel class 8.8 (Rp 640, Rm 800, ISO 898-1 min), elastic-plastic, full-integration elements | published minima; uniform strain ours |
+| Frame | 6063-T5, EN 755-2 minimum (Rp 130, Rm 175), 1.7 mm on a rigid support | published minimum (`sim/materials.py`) |
+| Anodic layer | 25 um and 10 um, bonded; E 28 GPa (sulfuric film in tension: Shimpo et al., J. Surf. Finish. Soc. Japan 54 (2003) 794, read 2026-12-14); hardness 4 GPa (criterion.py; 3-5 GPa intact: Sey et al., Materials 19 (2026) 3957), yield H/3; cracks where its largest principal strain passes 0.5 % (= 140 MPa / 28 GPa, the lower of Shimpo's 140-220 MPa strengths) | published / ours |
+| Cracked through | first column of layer elements, top to bottom, all past the cracking strain | ours |
+| Bare metal | once cracked through: the tooth's contact flank deeper than one layer thickness below the contact edge (fragments stay in that band; criterion.py's convention, on the simulated geometry with pile-up and tip blunting) | ours |
+| Contact | penalty 1e7 MPa/mm surface-to-surface, friction 0.15; mesh 8 um, 4 elements through 25 um (2 through 10 um) | ours |
+| Resistance | Holm (rho_Al + rho_tooth) / (4 a) on a circle of the bare area; n teeth in parallel plus Greenwood's cluster term for teeth on a 4 mm radius ring; rho as criterion.py | closed form (ours) |
+
+### Checks (R2)
+
+| Check | Simulated | Reference | Difference |
+|---|---|---|---|
+| Rigid pyramid into bare 6063-T5, force at 50 um | 40.2 N | Meyer, HB 60 (criterion.py): 36.1 N | **+11.6 %** |
+| same | 40.2 N | Tabor, 3 x the model's flow stress at 8 %: 34.6 N | +16.3 % |
+| same, mean contact pressure | 557 MPa | Tabor hardness 565 MPa | **-1.4 %** (the force is high by pile-up: contact radius 3.03 x depth against 2.80 geometric) |
+| Published ball test: 1.59 mm WC ball, 800 N, anodised 6061-T6 (8.71 um layer): residual depth | 169.7 um | 170.58 um (Sey et al. 2026, sec. 3.3, Fig. 17e; published) | **-0.5 %** |
+| same, impression width | 1005 um | 1010.68 um | **-0.6 %** |
+| same, layer | cracked through at 11 N | cracked and fragmented at the indent's edge | agrees (qualitative) |
+| Four stainless pyramids, 50 um through 25 um | 0.76 mohm (0.71 + 0.05 cluster) | closed form 0.37 mohm (criterion.py); WEEB published 0.43-0.59 mohm (S08) | +105 % on the closed form; +29 to +77 % on WEEB |
+
+Commands: `... sim.tooth_cases meyer`, `... ball`, then `.venv/bin/python -m sim.bond`. The landing
+check holds these recorded figures (`sim/tooth_test.py`); the solver run of the Meyer case takes
+over a minute even on a coarse mesh (64-110 s measured), so it is a slow test
+(`test_rigid_cone_into_bare_6063_matches_tabor`, +17 % force, +7 % pressure on the coarse mesh).
+
+Gaps: the ball test is the nearest published case found, not a tooth: a blunt ball on 6061-T6 with
+an 8.71 um layer, so it checks the substrate's plasticity and the contact far more than the layer;
+the substrate curve is the EN 755-2 minimum (the paper's substrate reads HRB 50.2); the unloading
+step does not converge in this build, so the residual is the loaded depth (extrapolated from
+772 N to 800 N, +6 um) less Hertz's elastic recovery 3P / (4E*a) = 17.3 um. No published load or
+strain at which a sharp tooth cracks an anodic layer through was found, nor any contact-resistance
+against force through anodising: the cracking criterion rests on Shimpo's film tension tests, and
+the resistance on the WEEB figure, which the simulated area over-predicts (a WEEB tooth's shape and
+depth are not published, so the comparison is of order only).
+
+### Tooth into the layer (R1)
+
+| Case | Cracks through at: depth um / force N | Force a tooth at 25 / 50 um, N | Contact radius at 50 um, um | Bare metal from depth, um | Bare area at 50 um, um^2 |
+|---|---|---|---|---|---|
+| pyramid, stainless, 25 um | 5.5 / 0.9 | 13.4 / 46.1 | 136 | 31.1 | 13,846 |
+| pyramid, stainless, 10 um | 4.0 / 0.3 | 10.7 / 41.6 | 140 | 12.4 | 41,768 |
+| pyramid, carbon, 25 um | 5.5 / 0.9 | 12.1 / 43.0 | 131 | 30.3 | 12,274 |
+| pyramid, carbon, 10 um | 4.0 / 0.4 | 10.5 / 41.1 | 139 | 12.6 | 40,612 |
+| ridge90 (1 mm), stainless, 25 um | 2.1 / 6.9 | 31.7 / 44.2 | 39 (half width) | 45.7 | 18,813 |
+| ridge90, stainless, 10 um | 1.2 / 4.0 | 19.8 / 33.1 | 52 | 17.6 | 113,055 |
+| ridge90, carbon, 25 um | 1.9 / 6.4 | 29.4 / 38.5 | 33 | 43.7 | 16,512 |
+| ridge90, carbon, 10 um | 1.4 / 4.3 | 18.6 / 32.1 | 51 | 18.3 | 111,817 |
+
+Command: `.venv/bin/python -m sim.tooth_cases teeth --jobs 3`. Depth is the tip's below the
+original surface; a case runs to 62.6 um of travel (tip 54-62 um; the carbon ridge on 25 um stops
+converging at 56.6 um). The layer cracks long before the
+tip passes it: under a sharp tooth the film is bent into the dent and stretched past 0.5 % around
+the tip, as Sey et al. saw around a ball. The 25 um layer costs a pyramid at most +15 % force over
+bare metal at 50 um (46.1 against 40.2 N): the closed form's 88 N a point (criterion.py, the film's
+4 GPa on its projected area) overstates it, because the cracked film is pressed into the aluminium
+rather than cut. Stainless and carbon steel differ little in force; the softer A2-70 ridge's tip
+blunts (tip 54 um at 62.6 um travel).
+
+### Tooth count and force a face (R3)
+
+| Case | R a tooth at 50 um, mohm | Fewest teeth: electrical / with >= 4 points | R a face, 4 teeth, mohm | Force a face at 50 um, N | Least force a face (depth, teeth) |
+|---|---|---|---|---|---|
+| pyramid, stainless, 25 um | 2.84 | 3 / **4** | **0.76** | **184** | 147 N (44 um, 4) |
+| pyramid, stainless, 10 um | 1.63 | 2 / 4 | 0.46 | 166 | 57 N (23 um, 6) |
+| pyramid, carbon, 25 um | 0.77 | 1 / 4 | 0.21 | 172 | 91 N (36 um, 4) |
+| pyramid, carbon, 10 um | 0.42 | 1 / 4 | 0.12 | 164 | 19 N (17 um, 4) |
+| ridge90, stainless, 25 um | 2.43 | 3 / 4 | 0.66 | 177 | 173 N (46 um, 4) |
+| ridge90, stainless, 10 um | 0.99 | 2 / 4 | 0.30 | 132 | 70 N (18 um, 4) |
+| ridge90, carbon, 25 um | 0.67 | 1 / 4 | 0.18 | 154 | 150 N (44 um, 4) |
+| ridge90, carbon, 10 um | 0.26 | 1 / 4 | 0.08 | 129 | 65 N (19 um, 4) |
+
+Command: `.venv/bin/python -m sim.bond`. **The design point: four teeth a face, each >= 50 um deep,
+<= 184 N a face, layer cracked through at every tooth, <= 0.76 mohm.** Electrically three
+stainless or one carbon-steel tooth would do; four is the criterion's redundancy. A carbon-steel
+tooth is 3.7 x lower in resistance (resistivity) but on aluminium it is a galvanic pair the
+criterion's materials list does not include (stainless, aluminium, tin or zinc, S03), so it would
+need a coating that the tooth then cuts. `research/bonding/criterion.py`'s target is **not
+changed**: the simulation keeps it met (0.76 of 1 mohm with four stainless points) while showing
+its two closed forms err in opposite directions: the force a point (88 N; 150 N target) is 1.9 x
+over the simulated 46 N, and the resistance a point (1.50 mohm) is 1.9 x under the simulated
+2.84 mohm. The four-point margin under 1 mohm falls from 2.7 x (closed form) to 1.3 x (simulated).
+
+### Does the setting stroke give that force (R4)
+
+| Figure | Value | Kind |
+|---|---|---|
+| Force at the head face at the end of setting, 1/4 in steel structural blind rivet (H-Lock 6.4, JC Fasteners datasheet A2D57G, F-max by grip) | 8.9 kN (grip 1.5-3.5), 10.2 kN (2.8-4.8), 10.6 kN (3.4-6.8) | published, read 2026-12-14 |
+| Tool limit (Huck BV4500, pull force adjustable to 20 kN, Huck/Makita sheet 2022) | 20 kN | published |
+| Needed a face (four teeth at 50 um), largest case | 184 N | simulated |
+| **Margin** | **48 x** (8.9 kN / 184 N); 2.1 % of the setting force | |
+
+The nose pushes the head with the full pull while the blind side clamps the stack, so the teeth
+see the setting force at the end of the stroke (ours: force path). Two limits on the margin: the
+retained clamp after the pintail breaks is not published for any 1/4 in structural rivet found,
+and with this much force a tooth embeds until the head's flat lands, so the **tooth height, not the
+force, sets the depth** (teeth 50-60 um high), and the head's flat face then takes the rest.
+
+### Sensitivities (base: stainless pyramid, 25 um layer)
+
+| Varied | Cracks through, um / N | Force at 50 um, N | Bare area, um^2 | R a tooth, mohm |
+|---|---|---|---|---|
+| base | 5.5 / 0.9 | 46.1 | 13,846 | 2.84 |
+| layer E 80 GPa (nanoindentation-like, Sey et al. 75-85 GPa composite) | 8.4 / 3.1 | 49.9 | 12,730 | 2.96 |
+| cracking strain 0.8 % (220 MPa / 28 GPa) | 6.9 / 1.5 | 46.1 | 13,846 | 2.84 |
+| rigid tooth | 5.6 / 1.0 | 41.9 | 11,255 | 3.15 |
+| tip radius 10 um | 5.5 / 1.0 | 46.6 | 14,130 | 2.81 |
+| mesh 6 um | 5.3 / 1.0 | 46.9 | 14,784 | 2.74 |
+
+Command: `.venv/bin/python -m sim.tooth_cases sens --jobs 4`. No assumption moves crack-through
+past 9 um or the resistance more than 11 %; the bare-area convention (fragments held in a band one
+layer thick) is the assumption not varied, and it is what the WEEB check says is pessimistic.
+
+### What it lacks
+
+- A fracture model: the layer is continuous after it cracks (so its force share is an upper
+  bound) and the bare area is a convention, not a simulated separation of fragments.
+- 3D: a real pyramid's edges and a ridge's ends; teeth interacting on the head; the head's flat
+  face landing; tooth height tolerance across four teeth.
+- Unloading and spring-back (does not converge here), retained clamp, micro-slip under 200 thermal
+  cycles and the uplift loads, and the 5,000 A limited short-circuit: those need the set state of
+  the whole fastener, a cyclic 3D contact model, and a coupled electro-thermal model with melting of
+  the a-spots; out of scope, and lab tests in the end.
+- The galvanised rail side (task R6, a SHOULD) was not modelled: zinc conducts, so a tooth there
+  needs force, not cracking (research/bonding); stainless on zinc remains over the 0.6 V limit.
