@@ -1,0 +1,17 @@
+device,substrate,condition,force_or_torque,resistance_before,resistance_after,result,source
+WEEB washer (304 SS; perpendicular teeth),powder-coated steel with tin-plated Cu lug,UL 467 short-time current (6 AWG level),not given,not given,0.59 mohm,all samples carried the current,S08;S07
+external-tooth star washer,powder-coated steel with tin-plated Cu lug,UL 467 short-time current (6 AWG level),not given,not given,0.82 mohm,some failed with inhibitor,S08;S07
+WEEB washer + oxide inhibitor 1 / 2,powder-coated steel,UL 467 short-time current,not given,not given,0.55 / 0.43 mohm,all carried the current,S08
+star washer + oxide inhibitor 1 / 2,powder-coated steel,UL 467 short-time current,not given,not given,3.55 / 8.22 mohm,2 of 3 with No-Ox failed to carry current (fused open),S08;S07
+WEEB washer,anodised aluminium,UL 467 short-time current,not given,chart scale 0-400 uohm (values are an image),lower after than before,passed,S07
+star washer,anodised aluminium,UL 467 short-time current,not given,chart scale 0-400 uohm,higher after than before,passed,S07
+WEEB washer,anodised aluminium,ASTM B117 salt fog 1000 h (read every 250 h),not given,chart scale 0-8000 uohm (image),rose steadily; no failure,stable,S07
+star washer,anodised aluminium,ASTM B117 salt fog 1000 h,not given,chart scale 0-8000 uohm,one sample lost continuity from 750 h,failed,S07
+SS thread-cutting screw + cup washer; toothed washer + lay-in lug; grounding clip (groups C D E),anodised aluminium frame,85 C / 85 % RH continuous for 20 weeks,maker's torque,< 0.05 ohm,< 0.05 ohm (almost no change),passed,S02
+five methods incl. SS locknut; anodising removed + compound; thread-cutting screw; toothed washer; clip (groups A-E),anodised aluminium frame,3 % NaCl continuous salt mist (IEC 60068-2-11); failure set at > 10 ohm,maker's torque,low,most failed within weeks; toothed washer (D) and clip with compound > 20 weeks,toothed washer best,S02
+toothed washer + lug (D') under-torqued,anodised aluminium frame,3 % NaCl continuous salt mist,well below maker's torque (ordinary wrench),low,failed 5 x sooner than at specified torque,failed,S02
+grounding clip with serrated protrusions (sample 001),PV array frames,thermal cycling per UL 1703,not given,2.4 mohm at 40 A dc,2.3 mohm at 40 A dc,passed (<= 0.1 ohm),S15
+grounding clip with serrated protrusions (sample 002),PV array frames,humidity-freeze per UL 1703,not given,0.2 mohm at 50 A dc,11.4 mohm at 50 A dc,passed (<= 0.1 ohm); 57 x rise,S15
+WEEB-WMC under Unistrut mid clamp,anodised frame on channel,installation,5/16 in bolt at 16.3 N m (12 ft-lb); frame wall >= 1.5 mm; fuse <= 25 A,,,teeth must embed fully; frames that deform are not allowed,S19
+WEEBLug,anodised aluminium,installation,1/4 in bolt at 13.5 N m (10 ft-lb),,,tighten until teeth completely embedded and lug flat on washer body,S20
+toothed nut + cup washer grounding kit (M5 SS),anodised module frame,installation,3-7 N m,,,maker's method,S11
