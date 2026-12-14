@@ -97,7 +97,7 @@ def test_rigid_cone_into_bare_6063_matches_tabor() -> None:
         max_inc=0.1,
         tooth_w=0.2,
         tooth_h=0.1,
-        contact="NODE TO SURFACE",
+        contact="NODE TO SURFACE",  # surface-to-surface stops early on this coarse mesh
     )
     o = tooth.solve(c)
     d, a = o.depth_mm[-1], o.contact_r_mm[-1]

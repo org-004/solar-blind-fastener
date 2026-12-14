@@ -51,9 +51,15 @@ METALS = {"stainless": STAINLESS, "carbon": CARBON}
 
 
 def cases(group: str) -> list[tuple[str, Case]]:
-    base = Case(h=0.008)
+    # 62.6 um of travel at 0.8 um steps: past the 50 um design depth, before the cost of each step
+    # grows with the contact (a case took ~95 min to 80 um with four cases on four cores).
+    base = Case(h=0.008, travel=0.0626, max_inc=0.0128)
     if group == "meyer":
-        return [("pyramid_rigid_uncoated", replace(base, name="meyer", oxide=None, travel=0.06))]
+        # Surface-to-surface contact and the full-integration tooth stop early on bare metal with a
+        # rigid tooth; node-to-surface on the reduced-integration mesh runs through.
+        m = replace(base, name="meyer", oxide=None, h=0.006, travel=0.06, max_inc=0.01)
+        m = replace(m, contact="NODE TO SURFACE", tooth_full=False, tooth_grade=4.0)
+        return [("pyramid_rigid_uncoated", m)]
     if group == "ball":
         return [("ball_load", BALL)]
     if group == "teeth":

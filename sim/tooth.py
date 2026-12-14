@@ -94,6 +94,8 @@ class Case:
     travel: float = 0.08  # tooth travel [mm]
     max_inc: float = 0.01
     unload: bool = False  # second step back to the start (residual impression)
+    tooth_full: bool = True  # full-integration tooth elements (a yielding tip hourglasses in CAX8R)
+    tooth_grade: float = 10.0  # tooth mesh: outer element / element at the tip
 
 
 @dataclass
@@ -175,7 +177,7 @@ def build(c: Case) -> Model:
             s * c.tooth_w,
             (GAP + profile(c, s * c.tooth_w)) * (1 - u) + top * u,
         ),
-        graded(nt, 10.0),
+        graded(nt, c.tooth_grade),
         graded(12, 8.0),
         "TOOTH",
     )
@@ -189,7 +191,7 @@ def build(c: Case) -> Model:
     tooth_card = c.tooth.card()
     deck = (
         f"*HEADING\ntooth {c.name}\n"
-        + _mesh_cards(m, etype)
+        + (_mesh_cards(m, etype) if c.tooth_full else m.deck(etype))
         + nset("AXIS", m.nodes_where(lambda r, z: abs(r) < tol))
         + nset("BOTTOM", m.nodes_where(lambda r, z: abs(z + c.sub_t) < tol))
         + nset("DRIVE", m.nodes_where(lambda r, z: abs(z - top) < tol))
