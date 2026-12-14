@@ -2,7 +2,8 @@
 
 Results go to sim/results/<group>.json.
 
-Run: `.venv/bin/python -m sim.cases <group> [--jobs N]`, group one of: r3, r4, sens, flange.
+Run: `.venv/bin/python -m sim.cases <group> [--jobs N]`, group one of: r3, r4, sens, flange,
+slot_alt, s2s, d8, square.
 Each case is one single-threaded CalculiX process; wall time and peak memory are kept per case.
 """
 
@@ -92,6 +93,16 @@ def jobs(group: str) -> list[Job]:
         return [
             ("round6.8_d10_pen2e5_s2s", f, replace(b2, name="b1", hole_l=6.8, hole_w=6.8)),
             ("slot10x7_d13_head_pen2e5_s2s", f, replace(b2, name="b2", bulb_d=13.0)),
+        ]
+    if group == "d8":  # the R3-calibrated 8 mm effective bearing on the flange, round and slot
+        b3 = flange.Flange(travel=5.0, max_inc=0.01, penalty=2e5, contact="SURFACE TO SURFACE")
+        return [
+            (
+                "round6.8_d8_pen2e5_s2s",
+                f,
+                replace(b3, name="c1", hole_l=6.8, hole_w=6.8, bulb_d=8.0),
+            ),
+            ("slot10x7_d8_pen2e5_s2s", f, replace(b3, name="c2", bulb_d=8.0)),
         ]
     if group == "slot_alt":  # the slot runs again with softer contact, to get past where they stop
         base = flange.Flange(travel=5.0, max_inc=0.01, penalty=2e5)

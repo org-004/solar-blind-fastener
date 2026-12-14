@@ -13,7 +13,9 @@ with the command given) unless marked **published** (with source and test condit
 | Published-test check (R3), 10 axisymmetric cases | `.venv/bin/python -m sim.cases r3` | 198 s (5 parallel) | 52 MiB a case |
 | Round hole, axisymmetric (R4) | `.venv/bin/python -m sim.cases r4` | 74 s (5 parallel) | 34 MiB a case |
 | Sensitivities (R5) | `.venv/bin/python -m sim.cases sens` | 235 s (5 parallel) | 56 MiB a case |
-| Flange 3D: round hole, 10 x 7 slot, 13 mm head (R4) | `.venv/bin/python -m sim.cases flange --jobs 3` | FLANGE_WALL | FLANGE_RSS |
+| Flange 3D, surface-to-surface contact (R4 table): round and slot, 8 / 10 / 13 mm | `.venv/bin/python -m sim.cases d8 --jobs 2`, `... s2s --jobs 2`, `... slot_alt --jobs 3` | 29-45 min a case | 0.5-1.6 GiB a case |
+| Flange 3D, node-to-surface (first runs, kept for the record) | `.venv/bin/python -m sim.cases flange --jobs 3` | 18-20 min a case | 1.3-2.1 GiB a case |
+| 3D against axisymmetric (every edge clamped on a 28 mm square) | `.venv/bin/python -m sim.cases square --jobs 1` | 23 min | 1.4 GiB |
 | One case by hand | `.venv/bin/python -m sim.pullthrough --help`, `.venv/bin/python -m sim.flange --help` | | |
 | Slow test (R3 at 0.7 mm) | `.venv/bin/python -m pytest -m slow sim` | ~65 s | |
 
@@ -39,7 +41,9 @@ decks are generated directly by the Python here. Code_Aster is the stronger fall
 damage (GTN) is needed and a container is acceptable. FEniCSx installs most easily but lacks
 contact and plasticity. What CalculiX lacks: a built-in ductile damage model (fracture onset is a
 post-processed strain criterion), robust convergence once the sheet slips over the bulb's edge
-(runs often stop there: `solver stopped` in the results), and threaded solves in this build
+(runs often stop there: `solver stopped` in the results; in 3D, node-to-surface contact
+also gave a spurious jump in hole-edge strain at 2.4 mm that surface-to-surface does not, with the
+same forces within 3 %), and threaded solves in this build
 (SPOOLES single-threaded; cases run in parallel instead). The setting of the bulb (forming) is
 within its reach (large strain, self-contact) but **was not modelled** here.
 
@@ -116,12 +120,45 @@ the flange.
 | Round hole, axisymmetric | **10** | **3.99** | edge fracture | 3.0-4.0 x | 2.46 x |
 | Round hole, axisymmetric | 11 | 4.61 | edge fracture | | 2.85 x |
 | Round hole, axisymmetric (head) | 13 | 6.00 | edge fracture | | 3.70 x |
-FLANGE_ROWS
+| Round hole, 3D flange | 8 | >= 1.76 (1.62 reached at 2.73 mm) | solver stopped at 3.1 mm | >= 1.3 x | >= 1.08 x |
+| Round hole, 3D flange | **10** | **>= 2.60** (1.62 reached at 2.30 mm) | none within 5 mm travel | >= 1.9 x | >= 1.60 x |
+| **10 x 7 slot, 3D flange** | 8 | **0.93** at 1.62 mm | **edge fracture** | 0.69-0.93 x | **0.57 x** |
+| **10 x 7 slot, 3D flange** | **10** | **>= 1.66** (1.62 reached at 3.54 mm) | solver stopped at 3.7 mm | >= 1.2 x | >= 1.02 x |
+| 10 x 7 slot, 3D flange (head) | 13 | >= 2.73 (1.62 reached at 2.27 mm) | none within 5 mm travel | >= 2.0 x | >= 1.68 x |
 
-Commands: `.venv/bin/python -m sim.cases r4` and `.venv/bin/python -m sim.cases flange --jobs 3`
-(results `sim/results/r4.json`, `sim/results/flange.json`).
+Commands: `.venv/bin/python -m sim.cases r4` (axisymmetric, `sim/results/r4.json`); 3D rows from
+`sim.cases d8` (8 mm), `s2s` (round 10 mm, slot 13 mm) and `slot_alt` (slot 10 mm, the
+surface-to-surface row), all surface-to-surface contact with penalty 2e5 MPa/mm and 1 % steps.
+">=" marks a run that ended (end of travel, or the solver stopping) while the force was still
+rising and the edge strain was below 0.30: the figure is a lower bound on the peak.
 
-FLANGE_TEXT
+3D model: half of the 28 mm flange (Jinko frame, `parts.md`) about the hole's centre plane,
+80 mm long, clamped along the frame wall at 14 mm from the hole, free edge at 14 mm on the other
+side, C3D20R, two elements through the thickness; the slot's long axis runs along the frame
+(ours). Force at equal travel, 3D, kN:
+
+| Travel mm | Round, 10 mm | Slot, 10 mm | Slot vs round | Round, 8 mm | Slot, 8 mm | Slot vs round |
+|---|---|---|---|---|---|---|
+| 0.5 | 0.87 | 0.76 | -13 % | 0.79 | 0.62 | -22 % |
+| 1.0 | 1.11 | 0.99 | -11 % | 1.02 | 0.82 | -20 % |
+| 2.0 | 1.46 | 1.22 | -16 % | 1.29 | 0.96 | -26 % |
+| 3.0 | 1.96 | 1.46 | -26 % | 1.72 | (fractured) | |
+
+What the 3D model changes and what the slot changes:
+- **The axisymmetric clamp overstates the flange.** With every edge of a 28 mm square clamped,
+  the 3D model peaks at 3.75 kN against 3.79-3.99 kN axisymmetric (clamped at 20 or 14 mm): the
+  two models agree within 6 %. With the real free edge, the same round hole and 10 mm bulb carry
+  1.46 kN at 2 mm travel instead of 3.15 kN: the flange bends as a cantilever from the wall and
+  the joint's figure is set by how much travel is allowed, not by a pull-through.
+- **The slot matters when the bearing is shorter than the slot.** An 8 mm bearing (what the
+  R3 check says a deformable tri-fold bulb acts like) over the 10 x 7 slot bears only on the
+  slot's long sides, wedges them apart and reaches edge fracture at 0.93 kN, below the published
+  1.00-1.34 kN and the 1.621 kN needed; over a round hole it carries at least 1.76 kN. A 10 mm
+  bearing over the slot carries 11-26 % less than over a round hole at the same travel and needs
+  3.5 mm of travel to reach 1.621 kN (2.3 mm round). A 13 mm head bears all around the slot and
+  is as good as a round hole.
+- So for the slot a blind side that bears beyond the slot's 10 mm length is what matters; the
+  rivet's own blind head (the ETA plateau), not the 1.7 mm flange, is the published limit.
 
 ## Tightest assumptions and how much they move the peak
 
