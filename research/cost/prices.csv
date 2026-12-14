@@ -1,0 +1,19 @@
+family,group,role,part_no,description,pack_qty,usd_pack,seller,source,date_read,note
+lockbolt,collar_3lc,,3LC-2R8G-PKT,Huck/Howmet lockbolt collar 1/4 in steel,10,6.15,Zoro,Q1,2026-12-14,search-result snippet (Zoro pages refuse direct fetch)
+lockbolt,collar_3lc,,3LC-2R8G-MCT,Huck/Howmet lockbolt collar 1/4 in steel,250,29.85,Zoro,Q1,2026-12-14,one Zoro page marks this pack discontinued: price may be stale
+lockbolt,collar_mgcw,,MGCW-R8U,Huck Magna-Grip wide-flange collar 1/4 in carbon steel,1800,274.99,Zoro,Q2,2026-12-14,search-result snippet
+lockbolt,collar_mgc,ref_collar,MGC-F8,Huck/Howmet lock bolt collar 1/4 in,6000,798.99,Zoro,Q1,2026-12-14,largest public break found; reference collar
+lockbolt,collar_mgc_brw,,HWC02114,Huck MGC collar 1/4 in (0.370-0.380 in L),75,64.50,Big Rig World,Q3,2026-12-14,0.86 USD each at a 75-piece minimum
+lockbolt,pin_mgpb,,MGPB-R8-10G-MCT,Huck Magna-Grip pin 1/4 in zinc steel,250,37.45,Zoro,Q4,2026-12-14,search-result snippet
+lockbolt,pin_mgpb,,MGPB-R8-10G,Huck Magna-Grip pin 1/4 in carbon steel,1500,321.99,Zoro,Q4,2026-12-14,search-result snippet; dearer each than the 250 pack
+lockbolt,pin_mgpt,ref_pin,MGPT-R8-10G,Huck Magna-Grip pin 1/4 in 0.625 in grip,1500,259.99,Zoro,Q4,2026-12-14,the pin 698 priced (0.17 USD); one page marks it discontinued; reference pin
+lockbolt,pin_mgpt20,,MGPT-R8-20G,Huck Magna-Grip pin 1/4 in carbon steel longer grip,1000,263.99,Zoro,Q2,2026-12-14,search-result snippet
+blind,maglok_al,,MGL100-B8-8-PKT,Howmet Magna-Lok 1/4 in dome head aluminium body,25,18.79,Zoro,Q5,2026-12-14,search-result snippet
+blind,maglok_al,ref_rivet,MGLP-B8-6,Huck Magna-Lok 1/4 in aluminium 0.375 in grip,2000,514.99,Zoro,Q5,2026-12-14,reference structural blind rivet
+blind,valueclamp_al,,VC-MGLP-B8-6,Howmet Value-Clamp 1/4 in aluminium buttonhead,2000,900.00,Zoro,Q5,2026-12-14,sold in multiples of 2000
+blind,maglok_steel_long,,MGLP-R8-22,Huck Magna-Lok 1/4 in all-steel 1.080-1.375 in grip,100,328.68,Rivetsonline,Q6,2026-12-14,fetched page; long-grip part (dearer) used for the slope only
+blind,maglok_steel_long,,MGLP-R8-22,Huck Magna-Lok 1/4 in all-steel 1.080-1.375 in grip,1000,1925.10,Rivetsonline,Q6,2026-12-14,fetched page
+blind,maglok_steel_long,,MGLP-R8-22,Huck Magna-Lok 1/4 in all-steel 1.080-1.375 in grip,5000,7954.70,Rivetsonline,Q6,2026-12-14,fetched page
+blind,stanley_steel,,02221-00819,Stanley Engineered Fastening (POP/Avdel) 1/4 in steel structural blind rivet,1500,423.99,Zoro,Q7,2026-12-14,search-result snippet
+blind,monobolt_a,,12085,Auveco Monobolt 1/4 in steel 0.350-0.625 grip,25,33.19,Zoro,Q8,2026-12-14,search-result snippet
+blind,monobolt_b,,12084,Auveco Monobolt 1/4 in steel 0.080-0.375 grip,25,24.15,Zoro,Q8,2026-12-14,search-result snippet
