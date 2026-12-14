@@ -76,7 +76,12 @@ def parse_dat(text: str) -> Result:
         kind, name, t = m.group(1).lower(), m.group(2).upper(), float(m.group(3))
         i += 1
         rows: list[list[str]] = []
-        while i < len(lines) and not _HEAD.match(lines[i]) and "INCREMENT" not in lines[i]:
+        while (
+            i < len(lines)
+            and not _HEAD.match(lines[i])
+            and "INCREMENT" not in lines[i]
+            and "S T E P" not in lines[i]
+        ):
             parts = lines[i].split()
             if parts:
                 rows.append(parts)
