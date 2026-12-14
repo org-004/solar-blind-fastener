@@ -29,6 +29,7 @@ RESULTS = Path(__file__).resolve().parent / "results"
 # Per-fastener uplift (library mechanisms-and-fastening): 1.5 x test load, four fasteners.
 F_RATED = 1621.0  # 790 / 1,400 mm spans [N]
 F_400 = 1216.0  # 400 mm span [N]
+UNLOAD_BY = 0.8  # each set run backs off this far after its load [mm]
 CYCLES = (F_400, F_RATED, 1.2 * F_RATED, 1.5 * F_RATED)
 
 # R1 families on the 1.7 mm 6063-T5 flange (T5 at EN 755-2 minimum: the weakest temper named).
@@ -51,12 +52,13 @@ def group_cases(group: str) -> dict[str, Blind]:
     if group == "size":  # the best family, smaller and larger footprints
         return {f"round_d{2 * r:g}": replace(BASE, shape="round", reach=r) for r in (5.5, 6.0, 7.0)}
     if group == "sens":
-        b = replace(BASE, shape="round", reach=6.0)
+        # The R3 footprint (round, 13.2 mm), to 4 mm of travel (3.5 mm for the full model).
+        b = replace(FAMILIES["round_d13.2"], travel=4.0, max_inc=0.0125)
         return {
-            "round_d12_t1.5": replace(b, t=1.5),
-            "round_d12_t2.0": replace(b, t=2.0),
-            "round_d12_T6": replace(b, sheet=AL6063_T6),
-            "round_d12_offset1.5": replace(b, offset=1.5),
+            "round_d13.2_t1.5": replace(b, t=1.5),
+            "round_d13.2_t2.0": replace(b, t=2.0),
+            "round_d13.2_T6": replace(b, sheet=AL6063_T6),
+            "round_d13.2_offset1.5": replace(b, offset=1.5, travel=3.5, max_inc=0.0143),
         }
     raise SystemExit(f"unknown group {group}")
 
@@ -71,6 +73,22 @@ def targets(curve: dict[str, list[float]]) -> tuple[float, ...]:
                 out.append(round(u0 + (f - f0) / (f1 - f0) * (u1 - u0), 4))
                 break
     return tuple(out)
+
+
+def merge(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """One row a case from the one-level runs, levels in order of travel."""
+    by: dict[str, list[dict[str, Any]]] = {}
+    for r in rows:
+        by.setdefault(r["case"].split("@")[0], []).append(r)
+    out = []
+    for case, rs in by.items():
+        rs.sort(key=lambda r: r["cycle_u_mm"][0])
+        m: dict[str, Any] = {"case": case, "kind": "cycles", "unload_by_mm": UNLOAD_BY}
+        for key in ("cycle_u_mm", "f_max_n", "set_mm", "edge_max"):
+            m[key] = [r[key][0] if r[key] else None for r in rs]
+        m["runs"] = [{k: v for k, v in r.items() if k not in ("case", "kind")} for r in rs]
+        out.append(m)
+    return out
 
 
 def run(job: tuple[str, str, Blind]) -> dict[str, Any]:
@@ -145,13 +163,18 @@ def main() -> None:
             todo = [(k, kind, b) for k, b in cases.items()]
         else:
             curves = {r["case"]: r["curve"] for r in old["cases"] if r["kind"] == "travel"}
+            # One run a level (load, then back by unload_by): a run that stops on the way back
+            # (the bulb dragging the hole's wall by friction) loses no other level.
             todo = [
-                (k, kind, replace(b, cycle_u=targets(curves[k])))
+                (f"{k}@{u}", kind, replace(b, cycle_u=(u,), unload_by=UNLOAD_BY))
                 for k, b in cases.items()
-                if k in curves and targets(curves[k])
+                if k in curves
+                for u in targets(curves[k])
             ]
         with ProcessPoolExecutor(a.jobs) as ex:
             rows = list(ex.map(run, todo))
+        if kind == "cycles":
+            rows = merge(rows)
         save(a.group, path, old, cases, kind, rows, time.monotonic() - t0)
 
 

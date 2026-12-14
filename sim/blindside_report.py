@@ -31,8 +31,9 @@ def cross(xs: list[float], ys: list[float], level: float) -> float | None:
 
 def force_at_set(cy: dict[str, Any], limit: float) -> tuple[float, bool]:
     """(force at which the set reaches `limit`, True if within the cycles; False: a lower bound)."""
-    f = [0.0, *cy["f_max_n"][: len(cy["set_mm"])]]
-    s = [0.0, *cy["set_mm"]]
+    pairs = [(f, s) for f, s in zip(cy["f_max_n"], cy["set_mm"], strict=True) if s is not None]
+    f = [0.0, *(p[0] for p in pairs)]
+    s = [0.0, *(p[1] for p in pairs)]
     got = cross(s, f, limit)
     return (got, True) if got is not None else (f[-1], False)
 
@@ -55,8 +56,12 @@ def rows(group: str) -> list[dict[str, Any]]:
         row["last_u_mm"] = tr["last_u_mm"]
         row["fracture_n"] = cross(c["edge_strain"], c["f_n"], EPS_F)
         row["u_rated_mm"] = cross(c["f_n"], c["u_mm"], F_RATED)
-        row["sets"] = dict(zip(cy["f_max_n"], cy["set_mm"], strict=False)) if cy else {}
-        if cy and cy["set_mm"]:
+        row["sets"] = (
+            {f: v for f, v in zip(cy["f_max_n"], cy["set_mm"], strict=True) if v is not None}
+            if cy
+            else {}
+        )
+        if cy and row["sets"]:
             fs, inside = force_at_set(cy, SET_LIMIT)
             row["f_set_n"], row["f_set_bracketed"] = fs, inside
             for lim in (0.1, 0.5):

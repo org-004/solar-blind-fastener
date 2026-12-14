@@ -65,6 +65,8 @@ class Blind:
     penalty: float = 2e5
     contact: str = "SURFACE TO SURFACE"
     cycle_u: tuple[float, ...] = ()  # travels to unload from [mm]
+    unload_by: float = 1.2  # each unloading goes back this far (contact is lost well before) [mm]
+    cycle_du: float = 0.1  # largest travel increment of a loading [mm]
     hold: float = 30.0  # force taken as contact lost on the way back [N]
 
     @property
@@ -294,19 +296,24 @@ def steps(b: Blind) -> str:
             f"*BOUNDARY\nTOP,3,3,{-b.travel}\n" + pr + "*END STEP\n"
         )
     s = ""
-    last = 0.0
-    for u in b.cycle_u:
-        inc = min(0.1, 0.05 / max(u - last, 0.05)) if u > last else 0.1
+    pos = 0.0
+    for u, back in zip(b.cycle_u, backs(b), strict=True):
+        du = b.cycle_du
         s += (
-            f"*STEP,NLGEOM,INC=10000\n*STATIC\n{inc / 2:.4g},1.0,1e-7,{inc:.4g}\n"
+            f"*STEP,NLGEOM,INC=10000\n*STATIC\n{du / 2:.4g},{u - pos:.6g},1e-7,{du:.4g}\n"
             f"*BOUNDARY\nTOP,3,3,{-u}\n" + pr + "*END STEP\n"
         )
         s += (
-            "*STEP,NLGEOM,INC=10000\n*STATIC\n0.05,1.0,1e-7,0.1\n"
-            "*BOUNDARY\nTOP,3,3,0.\n" + pr + "*END STEP\n"
+            f"*STEP,NLGEOM,INC=10000\n*STATIC\n0.05,{u - back:.6g},1e-7,0.1\n"
+            f"*BOUNDARY\nTOP,3,3,{-back}\n" + pr + "*END STEP\n"
         )
-        last = u
+        pos = back
     return s
+
+
+def backs(b: Blind) -> list[float]:
+    """Travel each cycle returns to: `unload_by` short of its top (or none)."""
+    return [max(0.0, u - b.unload_by) for u in b.cycle_u]
 
 
 def scale(b: Blind) -> float:
@@ -347,29 +354,39 @@ def cycles(b: Blind) -> Cycles:
     strain = flange.edge_strain(bt.mesh, as_flange(b))
     out = Cycles(case=b, complete=res.complete, wall_s=res.wall_s, rss_mib=res.peak_rss_mib)
     edges = {tm: strain(d) for tm, d in res.disp.get("HOLE", [])}
-    us = (0.0, *b.cycle_u)
-    # Total time: load step k runs over [2k, 2k + 1], its unloading over [2k + 1, 2k + 2].
+    # Each step's time is the travel it covers, so the total time is the path's length.
+    ends: list[tuple[float, float, int]] = []  # (time, travel, +1 loading / -1 unloading)
+    pos, t = 0.0, 0.0
+    for uk, back in zip(b.cycle_u, backs(b), strict=True):
+        t += uk - pos
+        ends.append((t, uk, +1))
+        t += uk - back
+        ends.append((t, back, -1))
+        pos = back
     for tm, tot in res.totals.get("TOP", []):
-        k = min(int((tm - 1e-9) // 2), len(b.cycle_u) - 1)
-        fr = tm - 2 * k
-        u = us[k] + fr * (us[k + 1] - us[k]) if fr <= 1 + 1e-9 else us[k + 1] * (2 - fr)
+        u = 0.0
+        for te, ue, sg in ends:
+            if tm <= te + 1e-9:
+                u = ue - sg * (te - tm)
+                break
         out.curve_t.append(tm)
         out.curve_u.append(u)
         out.curve_f.append(-tot[2] * scale(b))
         out.curve_edge.append(edges.get(tm, 0.0))
     pts = list(zip(out.curve_t, out.curve_u, out.curve_f, out.curve_edge, strict=True))
-    first = [(f, u) for t, u, f, _ in pts if t <= 1 + 1e-9]
+    first = [(f, u) for t, u, f, _ in pts if t <= ends[0][0] + 1e-9]
     out.u_hold_first = cross(b.hold, [(0.0, 0.0), *first])
     for k, uk in enumerate(b.cycle_u):
-        top = [p for p in pts if abs(p[0] - (2 * k + 1)) < 1e-6]
-        back = [(f, u) for t, u, f, _ in pts if 2 * k + 1 - 1e-9 <= t <= 2 * k + 2 + 1e-9]
+        t_top, t_back = ends[2 * k][0], ends[2 * k + 1][0]
+        top = [p for p in pts if abs(p[0] - t_top) < 1e-6]
+        bk = [(f, u) for t, u, f, _ in pts if t_top - 1e-9 <= t <= t_back + 1e-9]
         if not top:
             break
         out.u_max.append(uk)
         out.f_max.append(top[0][2])
         out.edge_max.append(top[0][3])
-        if back and back[-1][0] <= b.hold:
-            out.set_mm.append(cross(b.hold, back) - out.u_hold_first)
+        if bk and bk[-1][0] <= b.hold:
+            out.set_mm.append(cross(b.hold, bk) - out.u_hold_first)
     return out
 
 
