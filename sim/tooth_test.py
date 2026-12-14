@@ -9,7 +9,6 @@ import pytest
 
 from research.bonding import criterion as cr
 from sim import bond, tooth
-from sim.materials import AL6063_T5
 
 
 def test_vickers_equivalent_cone_has_vickers_projected_area() -> None:
@@ -60,19 +59,48 @@ def test_fewest_teeth_meets_target_and_one_fewer_does_not() -> None:
     assert bond.face_resistance(r1, n - 1, cr.RHO_SS_304) > bond.TARGET_OHM
 
 
-# The closed-form case: a rigid Vickers-equivalent cone into uncoated 6063-T5, coarse mesh, against
-# Meyer/Tabor with the model's own flow curve (H = 3 sigma at 8 % strain). Full mesh in README.
-def test_rigid_cone_into_bare_6063_matches_tabor() -> None:
-    c = replace(tooth.Case(name="tabor"), oxide=None, travel=0.05, h=0.02, fine=0.25, max_inc=0.05)
-    o = tooth.solve(c)
-    h_tabor = 3 * AL6063_T5.stress(0.08)
-    d = o.depth_mm[-1]
-    closed = h_tabor * cr.VICKERS_AREA * d**2
-    assert abs(o.f_n[-1] / closed - 1) < 0.20, (o.f_n[-1], closed)
+# The closed-form case. The FE run takes over a minute even coarse (64-110 s here), so it is slow;
+# the landing check holds the recorded full-mesh results (sim/results/tooth_*.json) instead.
+def test_recorded_meyer_case_matches_tabor_pressure_and_meyer_force() -> None:
+    m = bond.load("meyer")["pyramid_rigid_uncoated"]
+    x = bond.meyer(m, 0.050)
+    assert abs(x["p_h"] - 1) < 0.05, x  # mean contact pressure vs Tabor: -1.4 % at commit
+    assert 0.0 < x["f"] / x["f_hb"] - 1 < 0.20, x  # pile-up adds area: +11.6 % at commit
+
+
+def test_recorded_ball_case_matches_the_published_impression() -> None:
+    from sim.tooth_cases import BALL_TEST
+
+    x = bond.ball(bond.load("ball")["ball_load"], BALL_TEST["load_n"])
+    assert abs(x["residual_depth"] * 1e3 / BALL_TEST["depth_um"] - 1) < 0.05, x
+    assert abs(x["diameter"] * 1e3 / BALL_TEST["width_um"] - 1) < 0.05, x
+    assert x["crack_f"] < BALL_TEST["load_n"]  # published: layer cracked and fragmented
+
+
+def test_recorded_teeth_meet_one_mohm_with_four_teeth_at_50_um() -> None:
+    for k, r in bond.load("teeth").items():
+        x = bond.design(r, 0.050)
+        assert x["n"] == bond.MIN_POINTS and x["r_face_mohm"] <= 1.0, (k, x)
+        assert r["crack_depth_mm"] < 0.050, k
 
 
 @pytest.mark.slow
-def test_coated_cone_cracks_the_layer_before_the_tip_reaches_the_metal() -> None:
-    c = replace(tooth.Case(name="crk"), tooth=tooth.STAINLESS, travel=0.03, h=0.008)
+def test_rigid_cone_into_bare_6063_matches_tabor() -> None:
+    c = replace(
+        tooth.Case(name="tabor"),
+        oxide=None,
+        travel=0.04,
+        h=0.02,
+        fine=0.2,
+        width=0.8,
+        sub_t=0.8,
+        max_inc=0.1,
+        tooth_w=0.2,
+        tooth_h=0.1,
+        contact="NODE TO SURFACE",
+    )
     o = tooth.solve(c)
-    assert o.crack_depth_mm < c.ox_t
+    d, a = o.depth_mm[-1], o.contact_r_mm[-1]
+    h = bond.h_tabor()
+    assert abs(o.f_n[-1] / (math.pi * a**2) / h - 1) < 0.10  # +7 % at commit (coarse mesh)
+    assert abs(o.f_n[-1] / (h * cr.VICKERS_AREA * d**2) - 1.17) < 0.05

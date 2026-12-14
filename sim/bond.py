@@ -105,49 +105,105 @@ def load(group: str) -> dict[str, Any]:
     return json.loads(path.read_text()) if path.exists() else {}
 
 
-def checks() -> None:
-    """R2: the Meyer/Tabor closed form (uncoated) and the published ball test (coated)."""
+def h_tabor() -> float:
+    """Tabor hardness of the model's 6063-T5 curve: 3 x flow stress at 8 % strain [MPa]."""
     from sim.materials import AL6063_T5
 
+    return 3 * AL6063_T5.stress(0.08)
+
+
+def meyer(r: dict[str, Any], d: float) -> dict[str, float]:
+    """FE force at tip depth d [mm] against Meyer (HB 60) and Tabor, and mean contact pressure."""
+    f = at(r["depth_mm"], r["f_n"], d)
+    a = at(r["depth_mm"], r["contact_r_mm"], d)
+    fh = cr.H_6063_T5 * 1e-6 * cr.VICKERS_AREA * d**2
+    ft = h_tabor() * cr.VICKERS_AREA * d**2
+    return {
+        "f": f,
+        "f_hb": fh,
+        "f_tabor": ft,
+        "a_d": a / d,
+        "p_h": f / (math.pi * a**2) / h_tabor(),
+    }
+
+
+def ball(b: dict[str, Any], load_n: float) -> dict[str, float]:
+    """Residual impression at load_n from the loaded ball run.
+
+    The unloading step does not converge in this build (contact release after large plastic
+    strain), so the residual is the loaded depth, extrapolated to load_n on the last increments'
+    slope, less Hertz's elastic recovery 3 P / (4 E* a); the diameter is the loaded contact's.
+    """
+    d, f, rc = b["depth_mm"], b["f_n"], b["contact_r_mm"]
+    k = (f[-1] - f[-6]) / (d[-1] - d[-6])
+    d_p = d[-1] + (load_n - f[-1]) / k
+    a = rc[-1]
+    e_star = 1 / ((1 - 0.33**2) / 69_000 + (1 - 0.22**2) / 600_000)  # 6061 on WC (ours)
+    rec = 3 * load_n / (4 * e_star * a)
+    return {
+        "f_peak": f[-1],
+        "d_peak": d[-1],
+        "d_load": d_p,
+        "recovery": rec,
+        "residual_depth": d_p - rec,
+        "diameter": 2 * a,
+        "crack_f": b["crack_f_n"] if b["crack_f_n"] is not None else math.nan,
+    }
+
+
+def checks() -> None:
+    """R2: the Meyer/Tabor closed form (uncoated) and the published ball test (coated)."""
     m = load("meyer").get("pyramid_rigid_uncoated")
     if m:
-        h_t = 3 * AL6063_T5.stress(0.08)  # Tabor: 3 x flow stress at 8 % strain, the model's curve
         print("Meyer/Tabor: depth um | FE N | HB 60 N, diff | Tabor N, diff | a/d | p_mean/H_Tabor")
         for d in (0.010, 0.030, 0.050):
-            f = at(m["depth_mm"], m["f_n"], d)
-            a = at(m["depth_mm"], m["contact_r_mm"], d)
-            fh, ft = cr.H_6063_T5 * 1e-6 * cr.VICKERS_AREA * d**2, h_t * cr.VICKERS_AREA * d**2
+            x = meyer(m, d)
+            f, fh, ft = x["f"], x["f_hb"], x["f_tabor"]
             print(
                 f"  {d * 1e3:.0f} | {f:.2f} | {fh:.2f}, {f / fh - 1:+.1%} | {ft:.2f}, "
-                f"{f / ft - 1:+.1%} | {a / d:.2f} | {f / (math.pi * a**2) / h_t - 1:+.1%}"
+                f"{f / ft - 1:+.1%} | {x['a_d']:.2f} | {x['p_h'] - 1:+.1%}"
             )
     b = load("ball").get("ball_load")
     if b:
         from sim.tooth_cases import BALL_TEST
 
-        fpk, dpk = max(b["f_n"]), b["depth_mm"][b["f_n"].index(max(b["f_n"]))]
-        cf = b["crack_f_n"]
+        x = ball(b, BALL_TEST["load_n"])
+        pd, pw = BALL_TEST["depth_um"], BALL_TEST["width_um"]
+        rd, rw = x["residual_depth"] * 1e3, x["diameter"] * 1e3
         print(
-            f"Ball 1.59 mm WC, 6061-T6 + 8.71 um layer: peak {fpk:.0f} N (published test 800 N) "
-            f"at {dpk * 1e3:.1f} um loaded depth; layer cracked through at "
-            f"{'no load' if cf is None else f'{cf:.0f} N'}"
+            f"Ball 1.59 mm WC, 6061-T6 + 8.71 um layer: last converged {x['f_peak']:.0f} N at "
+            f"{x['d_peak'] * 1e3:.1f} um; layer cracked through at {x['crack_f']:.0f} N"
         )
-        rd, rw = b.get("residual_depth_mm"), b.get("residual_d_mm")
-        if rd is not None and rw is not None:
-            pd, pw = BALL_TEST["depth_um"], BALL_TEST["width_um"]
-            print(
-                f"  residual depth {rd * 1e3:.1f} um vs {pd} published ({rd * 1e3 / pd - 1:+.0%}); "
-                f"diameter {rw * 1e3:.0f} um vs {pw} ({rw * 1e3 / pw - 1:+.0%})"
-            )
+        print(
+            f"  at 800 N: loaded depth {x['d_load'] * 1e3:.1f} um (extrapolated), elastic recovery "
+            f"{x['recovery'] * 1e3:.1f} um; residual depth {rd:.1f} um vs {pd} published "
+            f"({rd / pd - 1:+.1%}); diameter {rw:.0f} um vs {pw} ({rw / pw - 1:+.1%})"
+        )
+
+
+def sensitivities() -> None:
+    """The base case (stainless pyramid, 25 um layer) against its varied assumptions, at 50 um."""
+    base = load("teeth").get("pyramid_stainless_ox25")
+    sens = load("sens")
+    if not base or not sens:
+        return
+    print("sensitivity | crack-through um / N | F at 50 um N | bare um2 | R tooth mohm")
+    for k, r in [("base", base), *sens.items()]:
+        x = design(r, 0.050)
+        print(
+            f"  {k} | {r['crack_depth_mm'] * 1e3:.1f} / {r['crack_f_n']:.1f} | "
+            f"{x['f_tooth_n']:.1f} | {x['bare_um2']:.0f} | {x['r_tooth_mohm']:.2f}"
+        )
 
 
 def main() -> None:
     checks()
+    sensitivities()
     teeth = load("teeth")
     print("closed form (criterion.py): one stainless Vickers point 50 um through 25 um")
     rp = cr.embedded_point_resistance(50e-6, 25e-6, cr.RHO_SS_304)
     print(f"  {rp * 1e3:.2f} mohm a point, four {rp / 4 * 1e3:.2f} mohm (WEEB 0.43-0.59 published)")
-    print("case | crack-through um / N | at 50 um: F N, bare um2, R mohm, n, F face N")
+    print("case | crack um / N | at 50 um: F N, bare um2, R mohm, n (electrical), R face, F face N")
     rows = []
     for k, r in teeth.items():
         x = design(r, 0.050)
@@ -157,7 +213,7 @@ def main() -> None:
         crack = f"{cd * 1e3:.1f} / {cf * kf:.1f}" if cd is not None else "none"
         print(
             f"{k} | {crack} | {x['f_tooth_n']:.1f}, {x['bare_um2']:.0f}, {x['r_tooth_mohm']:.2f}, "
-            f"{x['n']} ({x['n_electrical']}), {x['f_face_n']:.0f} | least force: "
+            f"{x['n']} ({x['n_electrical']}), {x['r_face_mohm']:.2f}, {x['f_face_n']:.0f} | least: "
             f"{b['depth_um']:.0f} um, n {b['n']}, {b['f_face_n']:.0f} N"
         )
         rows.append((k, x, b))
