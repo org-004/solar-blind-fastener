@@ -198,7 +198,6 @@ def peak(
     return best, best_u, limit
 
 
-
 def solve(c: Case) -> Outcome:
     res = ccx.run(deck(c), c.name, allow_partial=True)
     return evaluate(c, res, hoop(c.hole_d / 2), scale=ccx.AXI_FACTOR)
