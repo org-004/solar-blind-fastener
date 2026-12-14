@@ -3,6 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 tools/env.sh
+sim/install_ccx.sh  # the pinned CalculiX solver for sim/ (built once, ~1 min)
 py=.venv/bin/python
 $py -m ruff check .
 $py -m ruff format --check .
