@@ -5,7 +5,7 @@ then in travel cycles to the travels at which the first run reached CYCLES' forc
 after each). `--kind travel|cycles` runs one phase; the cycles read the travel run's curve.
 Results go to
 sim/results/blindside_<group>.json. Run: `.venv/bin/python -m sim.blindside_cases <group>
-[--jobs N]`, group one of: families, size, sens.
+[--jobs N]`, group one of: families, size, sens, pos, baseline, setcheck.
 """
 
 from __future__ import annotations
@@ -60,6 +60,16 @@ def group_cases(group: str) -> dict[str, Blind]:
             "round_d13.2_T6": replace(b, sheet=AL6063_T6),
             "round_d13.2_offset1.5": replace(b, offset=1.5, travel=3.5, max_inc=0.0143),
         }
+    if group == "setcheck":  # direct unloading from 1,621 N, against the elastic estimate
+        both = FAMILIES | group_cases("sens")
+        return {k: both[k] for k in ("round_d13.2", "legs3_w4_d16", "round_d13.2_t1.5")}
+    if group == "baseline":  # today's joint: the 1/4 in Huck BobTail's 16.8 mm head (published)
+        b = replace(FAMILIES["round_d13.2"], reach=8.4, travel=3.0, max_inc=0.0167)
+        return {"lockbolt_head_d16.8": b}
+    if group == "pos":  # the body at one end of the slot, bounded in the half model: a 13 mm
+        # slot puts both of the bulb's ends where the worse end of a 1.5 mm offset would be
+        b = replace(FAMILIES["round_d13.2"], travel=3.0, max_inc=0.0167)
+        return {"round_d13.2_slot13_end_bound": replace(b, hole_l=13.0)}
     raise SystemExit(f"unknown group {group}")
 
 
@@ -150,7 +160,9 @@ def main() -> None:
     ap.add_argument("--jobs", type=int, default=6)
     ap.add_argument("--only", default="", help="comma list of case labels")
     ap.add_argument("--kind", default="both", choices=["both", "travel", "cycles"])
+    ap.add_argument("--levels", default="", help="indices into CYCLES for the set runs, e.g. 1")
     a = ap.parse_args()
+    a.levels = [int(v) for v in a.levels.split(",") if v] or None
     cases = group_cases(a.group)
     if a.only:
         cases = {k: v for k, v in cases.items() if k in a.only.split(",")}
@@ -162,14 +174,20 @@ def main() -> None:
         if kind == "travel":
             todo = [(k, kind, b) for k, b in cases.items()]
         else:
-            curves = {r["case"]: r["curve"] for r in old["cases"] if r["kind"] == "travel"}
+            curves = {
+                r["case"]: r["curve"]
+                for f in sorted(RESULTS.glob("blindside_*.json"))
+                for r in json.loads(f.read_text())["cases"]
+                if r["kind"] == "travel"
+            }
             # One run a level (load, then back by unload_by): a run that stops on the way back
             # (the bulb dragging the hole's wall by friction) loses no other level.
             todo = [
                 (f"{k}@{u}", kind, replace(b, cycle_u=(u,), unload_by=UNLOAD_BY))
                 for k, b in cases.items()
                 if k in curves
-                for u in targets(curves[k])
+                for i, u in enumerate(targets(curves[k]))
+                if a.levels is None or i in a.levels
             ]
         with ProcessPoolExecutor(a.jobs) as ex:
             rows = list(ex.map(run, todo))
