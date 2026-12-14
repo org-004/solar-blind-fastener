@@ -1,4 +1,6 @@
-id,name,body_d_mm,grip_min_mm,grip_max_mm,blind_d_mm,blind_h_mm,axis,basis
-E1,1/4-in class narrow grip,6.4,2.6,4.6,16,12,vertical,ours: a 1/4-in body (as NX's pin [C18]) with a 16 mm blind bearing (the washer OD module makers ask for [C8] [C13])
-E2,1/4-in class wide grip,6.4,2.2,6.2,16,16,vertical,ours: as E1 with a grip wide enough for a 3 mm clamp
-E3,M8 class,8.0,2.6,5.2,20,16,vertical,ours: an M8-size body for the 14x9 slots with a bearing that spans them
+id,name,body_d_mm,body_w_mm,grip_min_mm,grip_max_mm,blind_d_mm,blind_h_mm,axis,basis
+E1,1/4-in class narrow grip,6.4,,2.6,4.6,16,12,vertical,ours: a 1/4-in body (as NX's pin [C18]) with a 16 mm blind bearing (the washer OD module makers ask for [C8] [C13])
+E2,1/4-in class wide grip,6.4,,2.2,6.2,16,16,vertical,ours: as E1 with a grip wide enough for a 3 mm clamp
+E3,M8 class,8.0,,2.6,5.2,20,16,vertical,ours: an M8-size body for the 14x9 slots with a bearing that spans them
+E4,1/4-in class horizontal through rail slots,6.4,,42,50,16,10,horizontal,"ours: E2's round body laid horizontal along the Series 7 clip path (bracket wall, both back-rail webs, bracket wall [C15] [C35]); grip = bracket outside width; non-clamping, as the guide forbids compressing the back rail [C15]"
+E5,strip blind clip horizontal,3.0,9,42,50,18,10,horizontal,"ours: a flat strip body (3 thick x 9 wide) on the same path as the incumbent wedge clip [C35], with a blind tip that opens past the far bracket wall; non-clamping [C15]"

@@ -72,3 +72,32 @@ def test_an_m8_body_does_not_pass_a_7_mm_slot() -> None:
     out = run_script()
     assert "| E3 M8 class |" in out
     assert re.search(r"\| E3 M8 class \|[^\n]*\| 0\.0 \| 0\.0 \| 0\.0 \|", out)
+
+
+def test_first_solar_shares_are_printed_three_ways() -> None:
+    out = run_script()
+    assert "| Installed (thin film, LBNL) | 21.0 | 14.0 |" in out
+    assert "| Modules sold to the US / utility installs | 31.7 | 48.3 |" in out
+    assert "Coverage, First Solar at the central 17.6 %" in out
+    assert "Coverage, First Solar at its upper estimate of 48.3 %" in out
+
+
+def test_horizontal_envelopes_reach_series_7_only() -> None:
+    out = run_script()
+    tables = out.split("Coverage, ")[1:]
+    assert len(tables) == 3
+    for t in tables:
+        # A round 1/4-in body does not pass the Series 7 web slot (4 high, ours): 0 everywhere.
+        assert re.search(r"\| E4 [^\n]*\| 0\.0 \| 0\.0 \| 0\.0 \|", t)
+        # The strip reaches Series 7 (half of First Solar, ours) on the three trackers.
+        m = re.search(r"\| E5 [^\n]*\| ([\d.]+) \| 90\.0 \| ([\d.]+) \|", t)
+        assert m and float(m.group(1)) > 0
+    # Series 6 Plus has 3.5 mm above the slot centre inside the frame: no blind side fits.
+    assert "| M6 First Solar | T1 Nextpower (Nextracker) | 3.0 wall; no tracker wall" in out
+
+
+def test_two_variants_hold_a_majority_at_every_share() -> None:
+    out = run_script()
+    pairs = re.findall(r"\| E2 \+ E5 two variants \|[^\n]*\| ([\d.]+) \| derived", out)
+    assert len(pairs) == 3
+    assert min(float(p) for p in pairs) > 50
