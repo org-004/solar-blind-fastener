@@ -10,6 +10,11 @@ pytest on all Python in the repository; it ends `check.sh: ok`. Run it before ev
 runs the same script on every push to `main`. It installs the pinned tools in `requirements-dev.txt`
 into the git-ignored `.venv` on first run (about a minute once, a few seconds after).
 
+- Setup is one command, `tools/check.sh`: it makes `.venv` (Python tools pinned in
+  `requirements-dev.txt`) and builds the simulation solver with `sim/install_ccx.sh` (about 1 min
+  once, into `.tools/ccx`). The solver is pinned there: CalculiX 2.22 and SPOOLES 2.2 by sha256 of
+  the sources; the apt packages (gfortran, ARPACK, OpenBLAS) are listed with versions in
+  `sim/README.md`. The solver is single-threaded (a threaded build was measured and is not used).
 - Format: `.venv/bin/python -m ruff format .` fixes formatting; `ruff check --fix .` fixes some lint.
 - One test: `.venv/bin/python -m pytest path/to/name_test.py::test_name`.
 - Tests are `*_test.py` files beside the code they test, plain pytest functions with type hints.

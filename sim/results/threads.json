@@ -1,0 +1,22 @@
+[
+ {
+  "case": "square28_round6.8_d10",
+  "threads": 1,
+  "wall_s": 1577.6,
+  "cpu_s": 1364.6,
+  "peak_rss_mib": 1443.3,
+  "peak_n": 3754.6,
+  "peak_u_mm": 2.842,
+  "limit": "solver stopped"
+ },
+ {
+  "case": "square28_round6.8_d10",
+  "threads": 4,
+  "wall_s": 3400.0,
+  "cpu_s": 6685.8,
+  "peak_rss_mib": 1155.0,
+  "peak_n": 3434.4,
+  "peak_u_mm": 2.362,
+  "limit": "solver stopped"
+ }
+]

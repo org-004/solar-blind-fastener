@@ -29,6 +29,7 @@ class Result:
     )
     peeq: dict[str, list[tuple[float, float]]] = field(default_factory=dict)
     wall_s: float = 0.0
+    cpu_s: float = 0.0
     peak_rss_mib: float = 0.0
     log: str = ""
     complete: bool = True  # False when the solver stopped early (allow_partial)
@@ -97,10 +98,13 @@ def run(
         (work / f"{name}.inp").write_text(deck)
         env = dict(os.environ, OMP_NUM_THREADS=str(threads), CCX_NPROC_EQUATION_SOLVER=str(threads))
         t0 = time.monotonic()
+        c0 = resource.getrusage(resource.RUSAGE_CHILDREN)
         proc = subprocess.run(
             [str(exe), name], cwd=work, env=env, capture_output=True, text=True, check=False
         )
         wall = time.monotonic() - t0
+        c1 = resource.getrusage(resource.RUSAGE_CHILDREN)
+        cpu = c1.ru_utime + c1.ru_stime - c0.ru_utime - c0.ru_stime
         log = proc.stdout + proc.stderr
         ok = proc.returncode == 0 and "*ERROR" not in log and "Job finished" in log
         dat = work / f"{name}.dat"
@@ -110,6 +114,7 @@ def run(
         res = parse_dat(dat.read_text())
         res.complete = ok
     res.wall_s = wall
+    res.cpu_s = cpu
     res.peak_rss_mib = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 1024.0
     res.log = log
     return res
