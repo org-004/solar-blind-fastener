@@ -1,0 +1,23 @@
+side,layer,thickness_um_min,thickness_um_max,property,value,source,notes
+frame,clear anodic coating AA-M10C22A31 (Architectural Class II),10,18,,,S10,
+frame,clear anodic coating AA-M10C22A41 (Architectural Class I),18,,,,S10,no upper bound given
+frame,anodic oxide on aluminium racking parts (Canadian Solar minimum; ISO 7599 / JIS H 8601 AA20),20,,,,S11,stated for racking and BOS parts in coastal sites; not a frame figure
+frame,frame anodising thickness stated by module makers,,,,not stated in the five manuals read (Canadian Solar; LONGi; JA Solar; Silfab; AIKO),S11;S21;S22,the 2011 UL 1703 proposal asked manuals to state coating thickness at grounding areas (S03); none read here does
+frame,anodic film (sulfuric acid d.c.),,,specific breakdown voltage,37 V/um,S06,a.c.-formed sulfuric film 25 V/um
+frame,anodic film (alloy without Cu or Si),8,8,breakdown voltage,about 400 V,S06,
+frame,anodic film (alloy without Cu or Si),26,26,breakdown voltage,about 800 V,S06,
+frame,anodic film (defect-free hard anodised),50,50,withstand voltage,2000 V (defect-limited; unpredictable),S18,40 V/um
+frame,dry anodic film (50 um),50,50,specific resistance,4e15 ohm cm at 20 C,S06,
+frame,frame alloy 6063-T5,,,Brinell hardness,HB 60,S12,6005-T5 HB 90 (S12); read from a search summary
+frame,frame alloy 6063,,,resistivity,30-35 nOhm m,S33,
+rail,G90 continuous hot-dip galvanised (UL 2703 reference),15,15,average zinc thickness,0.015 mm,S09,G210 (0.046 mm) for underground
+rail,G90 continuous hot-dip galvanised,20,20,zinc per side,about 20 um,S14,90 g/m2 per side = 7 um ... 620 g/m2 = 50 um per side (S14 table)
+rail,Zn-Al-Mg ZM310 (Magnelis),25,25,coating per side,25 um,S13,most used in solar per S13; recommended by thyssenkrupp for profiles without ground contact (S31)
+rail,Zn-Al-Mg ZM430,35,35,coating per side,35 um,S13,
+rail,Zn-Al-Mg ZM620,50,50,coating per side,50 um,S13,
+rail,batch hot-dip galvanised HDZ55 (JIS H 8641),76,,minimum coating,76 um,S11,stated for carbon-steel racking in coastal sites
+rail,paint or powder coat on rails or purlins,,,,not found in any source read,,powder-coated steel was bonded by WEEB teeth in S07/S08 (thickness not given)
+both,anodic index 18 % Cr stainless,,,anodic index,0.50 V,S25,qualitative guide
+both,anodic index wrought aluminium other than 2000 series,,,anodic index,0.90 V,S25,
+both,anodic index plain carbon steel,,,anodic index,0.85 V,S25,
+both,anodic index hot-dip zinc / galvanised steel,,,anodic index,1.20 V,S25,zinc wrought or plated 1.25 V
